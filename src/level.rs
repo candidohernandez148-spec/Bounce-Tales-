@@ -85,130 +85,6 @@ pub const TMX_LEVELS: &[(&str, &str)] = &[
     ("ch15", include_str!("../assets/levels/ch15.tmx")),
 ];
 
-/// Original continuation stages. (name, title, music, backdrop, par, ASCII map).
-const EXTRA_ASCII_LEVELS: &[(&str, &str, &str, &str, u32, &str)] = &[
-    (
-        "ch16",
-        "Misty Bridges",
-        "forest",
-        "forest",
-        70,
-        include_str!("../assets/levels/ch16.txt"),
-    ),
-    (
-        "ch17",
-        "Echoing Caverns",
-        "cave",
-        "cave",
-        75,
-        include_str!("../assets/levels/ch17.txt"),
-    ),
-    (
-        "ch18",
-        "Clockwork Crossing",
-        "castle",
-        "factory",
-        80,
-        include_str!("../assets/levels/ch18.txt"),
-    ),
-    (
-        "ch19",
-        "Shattered Causeway",
-        "cave",
-        "cave",
-        82,
-        include_str!("../assets/levels/ch19.txt"),
-    ),
-    (
-        "ch20",
-        "The Three Switches",
-        "castle",
-        "factory",
-        85,
-        include_str!("../assets/levels/ch20.txt"),
-    ),
-    (
-        "ch21",
-        "Weight of the World",
-        "forest",
-        "forest",
-        88,
-        include_str!("../assets/levels/ch21.txt"),
-    ),
-    (
-        "ch22",
-        "Updraft Valley",
-        "cave",
-        "cave",
-        90,
-        include_str!("../assets/levels/ch22.txt"),
-    ),
-    (
-        "ch23",
-        "Cannon Run",
-        "castle",
-        "factory",
-        92,
-        include_str!("../assets/levels/ch23.txt"),
-    ),
-    (
-        "ch24",
-        "The Falling Hall",
-        "castle",
-        "factory",
-        95,
-        include_str!("../assets/levels/ch24.txt"),
-    ),
-    (
-        "ch25",
-        "Hunters in the Dark",
-        "cave",
-        "cave",
-        96,
-        include_str!("../assets/levels/ch25.txt"),
-    ),
-    (
-        "ch26",
-        "Colour Circuit",
-        "castle",
-        "factory",
-        98,
-        include_str!("../assets/levels/ch26.txt"),
-    ),
-    (
-        "ch27",
-        "Spinning Heights",
-        "circus",
-        "circus",
-        100,
-        include_str!("../assets/levels/ch27.txt"),
-    ),
-    (
-        "ch28",
-        "Stone and Sky",
-        "forest",
-        "forest",
-        105,
-        include_str!("../assets/levels/ch28.txt"),
-    ),
-    (
-        "ch29",
-        "Flooded Passage",
-        "cave",
-        "cave",
-        108,
-        include_str!("../assets/levels/ch29.txt"),
-    ),
-    (
-        "ch30",
-        "The Last Horizon",
-        "title",
-        "circus",
-        115,
-        include_str!("../assets/levels/ch30.txt"),
-    ),
-];
-
 /// Embedded tilesets, looked up by file name from `.tmx` references.
 const TILESETS: &[(&str, &str)] = &[
     ("forest.tsx", include_str!("../assets/gen/forest.tsx")),
@@ -625,7 +501,6 @@ fn convert_props(props: &tiled::Properties) -> Vec<(String, Prop)> {
 pub fn level_names() -> Vec<&'static str> {
     let mut v: Vec<&str> = map::BUILTIN_NAMES.to_vec();
     v.extend(TMX_LEVELS.iter().map(|(n, _)| *n));
-    v.extend(EXTRA_ASCII_LEVELS.iter().map(|(n, _, _, _, _, _)| *n));
     v
 }
 
@@ -643,17 +518,6 @@ impl Level {
     fn load_untitled(name: &str) -> Result<Level, String> {
         if let Some((_, tmx)) = TMX_LEVELS.iter().find(|(n, _)| *n == name) {
             return Level::from_tmx(name, tmx).map_err(|e| format!("level '{name}': {e}"));
-        }
-        if let Some((_, title, music, background, par, text)) = EXTRA_ASCII_LEVELS
-            .iter()
-            .find(|(n, _, _, _, _, _)| *n == name)
-        {
-            let mut level = Level::from_ascii(text)?;
-            level.title = (*title).to_owned();
-            level.music = (*music).to_owned();
-            level.background = (*background).to_owned();
-            level.par_seconds = *par;
-            return Ok(level);
         }
         match map::builtin_text(name) {
             Some(text) => Level::from_ascii(text),
