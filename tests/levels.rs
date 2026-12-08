@@ -722,7 +722,6 @@ fn run_spawn_mechanic_route(name: &str) -> (Sim, Vec<bounce_tales::sim::Event>, 
     (sim, events, water_seen, wind_seen)
 }
 
-
 /// All three colour gates in chapters 20 and 26 must be activated by
 /// travelling from spawn; touching only the first button is insufficient.
 #[test]
