@@ -6,7 +6,9 @@ mod sound;
 
 use macroquad::prelude::*;
 
-use bounce_tales::app::{App, Hotkey, MenuKeys, Screen, UiEvent};
+use bounce_tales::app::{App, Hotkey, MenuKeys, UiEvent};
+#[cfg(target_os = "android")]
+use bounce_tales::app::Screen;
 use bounce_tales::audio::sfx::Sfx;
 use bounce_tales::cli::{self, CliError, Options};
 use bounce_tales::replay::Replay;
@@ -86,16 +88,16 @@ fn android_touch_input(app: &App) -> (InputFrame, MenuKeys) {
                 // Menus use the same edge-triggered navigation as a keyboard.
                 // A tap selects the row/node under the finger, not just the
                 // currently highlighted default item.
-                let select_row = |start: f32, count: usize, line: f32, selected: usize,
-                                  keys: &mut MenuKeys| {
-                    let index = ((y - start + line * 0.5) / line).floor() as isize;
-                    if y >= start - 10.0 && index >= 0 && (index as usize) < count {
-                        let index = index as usize;
-                        keys.up |= index < selected;
-                        keys.down |= index > selected;
-                        keys.confirm = true;
-                    }
-                };
+                let select_row =
+                    |start: f32, count: usize, line: f32, selected: usize, keys: &mut MenuKeys| {
+                        let index = ((y - start + line * 0.5) / line).floor() as isize;
+                        if y >= start - 10.0 && index >= 0 && (index as usize) < count {
+                            let index = index as usize;
+                            keys.up |= index < selected;
+                            keys.down |= index > selected;
+                            keys.confirm = true;
+                        }
+                    };
                 match app.screen {
                     Screen::Menu { sel } => select_row(150.0, 4, 22.0, sel, &mut keys),
                     Screen::Paused { sel } => select_row(160.0, 4, 22.0, sel, &mut keys),
@@ -105,8 +107,11 @@ fn android_touch_input(app: &App) -> (InputFrame, MenuKeys) {
                         let count = App::option_items(from_pause).len();
                         select_row(112.0, count, 26.0, sel, &mut keys);
                         if (112.0..=164.0).contains(&y) && (100.0..=205.0).contains(&x) {
-                            if x < 150.0 { keys.left = true; }
-                            else { keys.right = true; }
+                            if x < 150.0 {
+                                keys.left = true;
+                            } else {
+                                keys.right = true;
+                            }
                         }
                     }
                     Screen::Map { sel } => {
@@ -122,7 +127,10 @@ fn android_touch_input(app: &App) -> (InputFrame, MenuKeys) {
                                 let px = p.x;
                                 let py = p.y + 252.0 - 28.0 + scroll;
                                 let d = (px - x).hypot(py - y);
-                                if d < distance { distance = d; nearest = Some(i); }
+                                if d < distance {
+                                    distance = d;
+                                    nearest = Some(i);
+                                }
                             }
                             if distance <= 22.0 {
                                 if let Some(index) = nearest {
@@ -130,8 +138,11 @@ fn android_touch_input(app: &App) -> (InputFrame, MenuKeys) {
                                     keys.down |= index > sel;
                                     keys.confirm = index == sel;
                                 }
-                            } else if x < 80.0 { keys.left = true; }
-                            else if x > 160.0 { keys.right = true; }
+                            } else if x < 80.0 {
+                                keys.left = true;
+                            } else if x > 160.0 {
+                                keys.right = true;
+                            }
                         }
                     }
                     Screen::Title | Screen::Help | Screen::Cutscene => keys.confirm = true,
