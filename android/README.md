@@ -1,13 +1,28 @@
 # Android integration
 
-The Android APK is built with Rust + Macroquad. A small Kotlin bridge adapts
-Android's system Back action to the Escape key already handled by the Rust game.
+Bounce Tales is packaged as a native Android APK. The game runtime remains
+Rust + Macroquad/Miniquad; Kotlin is limited to the Android Back-button bridge.
+
+## Target configuration
+
+- Application ID: `com.candidohernandez.bouncetales`
+- Minimum SDK: 26 (Android 8.0)
+- Target SDK: 35
+- Native ABIs: `arm64-v8a` and `armeabi-v7a`
+- Display: portrait, immersive fullscreen, high-density surface
+- Graphics: OpenGL ES 2.0
+- Java/Kotlin toolchain: JDK 17; Kotlin bridge compiled against Android API 35
+
+The game renders its original 240×320 logical viewport and scales it to the
+device surface. Android does not expose the desktop window-resize/fullscreen
+controls; the corresponding fullscreen menu item is hidden on Android.
 
 ## Build
 
 The Android workflow builds the Kotlin bridge and packages it through
-`quad.toml`. It compiles ARM64 and ARMv7 native libraries and signs the APK
-with a persistent release keystore.
+`quad.toml` and `cargo-quad-apk`. It compiles both native ABIs, checks the
+APK package/SDK metadata and native library loader, then signs the APK with a
+persistent release keystore.
 
 Configure these GitHub Actions repository secrets before running the Android
 workflow:
@@ -39,7 +54,7 @@ paused the Activity.
 
 ## Verification boundary
 
-CI verifies compilation, APK packaging, signing and APK signature validity.
-Back-button delivery, touch behavior, pause/resume, audio interruptions,
-installation and update still require runtime testing on an Android emulator
-or physical device.
+CI verifies Rust host checks, Android APK compilation, native ABI packaging,
+manifest metadata, library loading and APK signature validity. Back-button
+delivery, touch behavior, pause/resume, audio interruptions and installation
+still require runtime testing on an Android emulator or physical device.
