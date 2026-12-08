@@ -117,9 +117,9 @@ fn android_touch_input(app: &App) -> (InputFrame, MenuKeys) {
                     Screen::Map { sel } => {
                         if (40.0..=252.0).contains(&y) {
                             let rows = app.levels.len().div_ceil(3).max(1);
-                            let max_scroll = ((rows - 1) as f32 * 76.0 + 60.0 - 172.0).max(0.0);
+                            let max_scroll = ((rows - 1) as f32 * 76.0 + 60.0 - 212.0).max(0.0);
                             let sel_row = (sel / 3) as f32;
-                            let scroll = (sel_row * 76.0 - 86.0 + 40.0).clamp(0.0, max_scroll);
+                            let scroll = (sel_row * 76.0 - 106.0 + 40.0).clamp(0.0, max_scroll);
                             let mut nearest = None;
                             let mut distance = f32::MAX;
                             for i in 0..app.levels.len() {
