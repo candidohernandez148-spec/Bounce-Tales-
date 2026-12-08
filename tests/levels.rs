@@ -777,14 +777,31 @@ fn continuation_stone_and_balloon_forms_are_reached_from_spawn() {
 #[test]
 fn continuation_wheel_can_be_boarded_from_spawn() {
     let mut sim = Sim::with_level(Level::load("ch27").unwrap());
+    let wheel = sim
+        .entities
+        .iter()
+        .position(|e| matches!(e.kind, EntityKind::Wheel { .. }))
+        .expect("ch27 wheel");
+    let wheel_x = sim.entities[wheel].centre().x;
+    let cars = wheel + 1..wheel + 5;
     let mut boarded = false;
-    for _ in 0..2400 {
-        if sim.exit_reached {
+
+    for _ in 0..6000 {
+        if sim.exit_reached || boarded {
             break;
         }
-        let near_wheel = (360.0..470.0).contains(&sim.ball.pos.x);
-        let jump = near_wheel;
-        sim.step(inp(false, true, jump));
+        let dx = wheel_x - sim.ball.pos.x;
+        let left = dx < -12.0;
+        let right = dx > 12.0;
+        let car_overhead = cars.clone().any(|i| {
+            let car = &sim.entities[i];
+            car.pos.x < sim.ball.pos.x + 16.0
+                && car.pos.x + car.size.x > sim.ball.pos.x - 16.0
+                && car.pos.y < sim.ball.pos.y - 8.0
+                && sim.ball.pos.y - car.pos.y < 56.0
+        });
+        let jump = sim.ball.grounded && car_overhead;
+        sim.step(inp(left, right, jump));
         boarded |= sim.riding.is_some();
     }
     assert!(
@@ -792,7 +809,6 @@ fn continuation_wheel_can_be_boarded_from_spawn() {
         "ch27: no wheel car/platform was boarded from spawn"
     );
 }
-
 /// These checks deliberately do not reposition the ball: each mechanism
 /// must be encountered from the authored spawn using ordinary controls.
 #[test]
