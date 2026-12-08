@@ -171,7 +171,8 @@ impl Renderer {
             let iy = y + i as f32 * line;
             let chosen = i == sel;
             let color = if chosen { GOLD } else { WHITE };
-            let label = spanish_label(item);\n            font::draw_centred(f, label, VIEW_W / 2.0, iy, 2.0, color);
+            let label = spanish_label(item);
+            font::draw_centred(f, label, VIEW_W / 2.0, iy, 2.0, color);
             if chosen {
                 let nudge = if (tick / 15).is_multiple_of(2) {
                     0.0
