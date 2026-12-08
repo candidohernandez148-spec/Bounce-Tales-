@@ -330,10 +330,7 @@ fn needs_target_jump(sim: &Sim, max_distance: f32) -> bool {
         );
         let centre = e.centre();
         let dx = centre.x - sim.ball.pos.x;
-        target
-            && dx >= 8.0
-            && dx <= max_distance
-            && centre.y < sim.ball.pos.y - 8.0
+        target && dx >= 8.0 && dx <= max_distance && centre.y < sim.ball.pos.y - 8.0
     })
 }
 
