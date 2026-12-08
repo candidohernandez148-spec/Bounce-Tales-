@@ -17,8 +17,8 @@ fn needs_platforming_jump(sim: &Sim, direction: i32) -> bool {
     let obstacle = (1..=2).any(|dx| {
         sim.level.map.is_solid(x + dx * direction, 18)
             || sim.level.map.flags(x + dx * direction, 18)
-                & (bounce_tales::sim::map::flags::SPIKE
-                    | bounce_tales::sim::map::flags::SPIKE_DOWN) != 0
+                & (bounce_tales::sim::map::flags::SPIKE | bounce_tales::sim::map::flags::SPIKE_DOWN)
+                != 0
     });
     gap || obstacle
 }
@@ -423,7 +423,10 @@ fn continuation_maps_are_distinct_and_key_mechanics_are_present() {
     for n in 16..=30 {
         let name = format!("ch{n:02}");
         let level = Level::load(&name).unwrap();
-        assert!(level.map.width >= 120, "{name}: continuation route is not extended");
+        assert!(
+            level.map.width >= 120,
+            "{name}: continuation route is not extended"
+        );
         let mut gaps = 0;
         let mut hazards = 0;
         for x in 1..level.map.width as i32 - 1 {
@@ -516,8 +519,7 @@ fn run_exploration_route(name: &str, jump_period: u32, jump_hold: u32) -> (Sim, 
         let right = !far_edge || returned;
         let left = far_edge && !returned;
         if sim.ball.grounded
-            && (tick % jump_period == 0
-                || needs_platforming_jump(&sim, if left { -1 } else { 1 }))
+            && (tick % jump_period == 0 || needs_platforming_jump(&sim, if left { -1 } else { 1 }))
         {
             jump_left = jump_hold.max(6);
         }
