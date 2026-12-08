@@ -2,11 +2,14 @@ package com.candidohernandez.bouncetales.android
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.ActivityManager
 import android.app.Application
+import android.app.ApplicationExitInfo
 import android.content.DialogInterface
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.os.Process
 import android.os.SystemClock
 import android.util.Log
 import android.view.KeyEvent
@@ -75,6 +78,8 @@ object AndroidBackBridge {
         append(logFile, "=== Inicio de sesión ${timestamp()} ===")
         append(logFile, "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}); ${Build.MANUFACTURER} ${Build.MODEL}")
         append(logFile, "Paquete: ${activity.packageName}")
+        append(logFile, "Proceso: ${activity.applicationInfo.processName}; PID=${Process.myPid()}")
+        appendHistoricalExitReasons(activity, logFile)
         if (previousSessionWasActive) {
             append(logFile, "AVISO: la sesión anterior terminó sin cierre normal. Puede ser un cierre forzado o un fallo nativo.")
         }
@@ -157,6 +162,40 @@ object AndroidBackBridge {
                     }
                 }
             })
+        }
+    }
+
+    /**
+     * Android 11+ keeps authoritative process-exit records, including native
+     * crashes and low-memory kills. Preserve these before the next session
+     * overwrites the active-session marker.
+     */
+    private fun appendHistoricalExitReasons(activity: Activity, logFile: File) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            append(logFile, "Historial de salida del proceso: no disponible antes de Android 11")
+            return
+        }
+
+        try {
+            val manager = activity.getSystemService(ActivityManager::class.java)
+            val exits = manager.getHistoricalProcessExitReasons(activity.packageName, 0, 5)
+            if (exits.isEmpty()) {
+                append(logFile, "Historial de salida del proceso: Android no reporta salidas anteriores")
+                return
+            }
+
+            for (exit in exits) {
+                append(
+                    logFile,
+                    "Salida previa Android: proceso=${exit.processName}; " +
+                        "motivo=${ApplicationExitInfo.reasonToString(exit.reason)} (${exit.reason}); " +
+                        "estado=${exit.status}; importancia=${exit.importance}; " +
+                        "fechaMs=${exit.timestamp}; PSS=${exit.pss}; RSS=${exit.rss}; " +
+                        "detalle=${exit.description ?: "sin detalle"}"
+                )
+            }
+        } catch (error: Exception) {
+            append(logFile, "No se pudo leer el historial de salida: ${error.javaClass.simpleName}: ${error.message}")
         }
     }
 
