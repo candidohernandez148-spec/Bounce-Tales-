@@ -658,9 +658,6 @@ fn align_ascii_pickups(level: &mut Level) {
                 }
                 let dx = (sx - x).abs();
                 let dy = (cy - y).abs();
-                if dx > 4 || dy > 4 {
-                    continue;
-                }
                 let blocked_by_object =
                     level
                         .objects
