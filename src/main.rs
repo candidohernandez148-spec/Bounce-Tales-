@@ -168,10 +168,7 @@ fn is_android_back_swipe(start_x: f32, start_y: f32, x: f32, y: f32) -> bool {
 }
 
 #[cfg(target_os = "android")]
-fn android_touch_input(
-    app: &App,
-    back_swipe: &mut Option<(f32, f32)>,
-) -> (InputFrame, MenuKeys) {
+fn android_touch_input(app: &App, back_swipe: &mut Option<(f32, f32)>) -> (InputFrame, MenuKeys) {
     let mut input = InputFrame::NONE;
     let mut keys = MenuKeys::NONE;
     let mut started_touch = false;
