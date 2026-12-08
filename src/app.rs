@@ -1147,12 +1147,12 @@ mod tests {
     #[test]
     fn hotkeys_change_settings() {
         let mut app = App::new();
-        assert_eq!(app.hotkey(Hotkey::MusicDown), "MUSIC 5/10");
-        assert_eq!(app.hotkey(Hotkey::Mute), "SOUND OFF");
-        assert_eq!(app.option_value(OptionItem::Music), "MUTED");
-        assert_eq!(app.hotkey(Hotkey::SfxUp), "SOUND 9/10");
+        assert_eq!(app.hotkey(Hotkey::MusicDown), "MUSICA 5/10");
+        assert_eq!(app.hotkey(Hotkey::Mute), "SONIDO APAGADO");
+        assert_eq!(app.option_value(OptionItem::Music), "SILENCIADO");
+        assert_eq!(app.hotkey(Hotkey::SfxUp), "SONIDO 9/10");
         assert!(!app.settings.volume.muted);
-        assert_eq!(app.hotkey(Hotkey::Fullscreen), "FULLSCREEN ON");
+        assert_eq!(app.hotkey(Hotkey::Fullscreen), "PANTALLA COMPLETA SI");
         assert!(app.dirty);
     }
 
