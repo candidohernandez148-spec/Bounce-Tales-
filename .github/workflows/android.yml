@@ -37,6 +37,17 @@ jobs:
           gradle-version: "8.14"
       - name: Build Kotlin 2.5 Android bridge
         run: gradle -p android/bridge --no-daemon clean jar
+      - name: Verify bridge avoids unsupported Android invokedynamic factories
+        shell: bash
+        run: |
+          set -euo pipefail
+          CLASSES="android/bridge/build/classes/kotlin/main"
+          test -d "$CLASSES" || { echo "::error::Kotlin bridge classes were not generated."; exit 1; }
+          if grep -R -a -n -E 'java/lang/invoke/(StringConcatFactory|LambdaMetafactory)' "$CLASSES"; then
+            echo "::error::Android bridge references an invokedynamic factory unavailable on supported Android runtimes."
+            exit 1
+          fi
+          echo "Verified Kotlin bridge has no StringConcatFactory or LambdaMetafactory references."
       - name: Cache cargo-quad-apk
         id: cache-cargo-quad-apk
         uses: actions/cache@v4
