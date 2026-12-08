@@ -322,15 +322,21 @@ fn pars_are_reachable() {
 /// Jump toward elevated objectives instead of suppressing jumps near them.
 fn needs_target_jump(sim: &Sim, max_distance: f32) -> bool {
     sim.entities.iter().any(|e| {
-        let target = matches!(
-            &e.kind,
-            EntityKind::Switch { on: false, .. }
-                | EntityKind::Transformer { .. }
-                | EntityKind::Exit { reached: false }
-        );
+        let (target, needs_height) = match &e.kind {
+            EntityKind::Switch { on: false, .. } | EntityKind::Transformer { .. } => (true, false),
+            EntityKind::Pickup {
+                item: Item::Gem | Item::Egg | Item::Life,
+                ..
+            }
+            | EntityKind::Exit { reached: false } => (true, true),
+            _ => (false, true),
+        };
         let centre = e.centre();
         let dx = centre.x - sim.ball.pos.x;
-        target && dx >= 8.0 && dx <= max_distance && centre.y < sim.ball.pos.y - 8.0
+        target
+            && dx >= 8.0
+            && dx <= max_distance
+            && (!needs_height || centre.y < sim.ball.pos.y - 8.0)
     })
 }
 
