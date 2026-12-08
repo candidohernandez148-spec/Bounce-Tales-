@@ -70,73 +70,88 @@ object AndroidBackBridge {
         )
     }
 
+    @Volatile
+    private var diagnosticsInstalled = false
+
     @JvmStatic
     fun installDiagnostics(activity: Activity) {
         val logFile = File(activity.filesDir, LOG_NAME)
         val marker = File(activity.filesDir, SESSION_NAME)
-        val previousSessionWasActive = marker.exists()
-        append(logFile, "=== Inicio de sesión ${timestamp()} ===")
-        append(logFile, "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}); ${Build.MANUFACTURER} ${Build.MODEL}")
-        append(logFile, "Paquete: ${activity.packageName}")
-        append(logFile, "Proceso: ${activity.applicationInfo.processName}; PID=${Process.myPid()}")
-        appendHistoricalExitReasons(activity, logFile)
-        if (previousSessionWasActive) {
-            append(logFile, "AVISO: la sesión anterior terminó sin cierre normal. Puede ser un cierre forzado o un fallo nativo.")
+        var showPreviousSessionWarning = false
+
+        // Activity.onCreate may run more than once in one process (for example,
+        // after a configuration or task recreation). Process diagnostics must
+        // be installed once, not once per Activity instance.
+        synchronized(lock) {
+            if (diagnosticsInstalled) {
+                append(logFile, "Diagnóstico ya instalado para PID=${Process.myPid()}; se omite el registro duplicado")
+                return
+            }
+            diagnosticsInstalled = true
+
+            showPreviousSessionWarning = marker.exists()
+            append(logFile, "=== Inicio de proceso/sesión ${timestamp()} ===")
+            append(logFile, "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}); ${Build.MANUFACTURER} ${Build.MODEL}")
+            append(logFile, "Paquete: ${activity.packageName}")
+            append(logFile, "Proceso: ${activity.applicationInfo.processName}; PID=${Process.myPid()}")
+            appendHistoricalExitReasons(activity, logFile)
+            if (showPreviousSessionWarning) {
+                append(logFile, "AVISO: el proceso anterior dejó el marcador activo; revisar ApplicationExitInfo para determinar el motivo.")
+            }
+            marker.writeText("started=${timestamp()} pid=${Process.myPid()}\\n")
+
+            val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
+            Thread.setDefaultUncaughtExceptionHandler(object : Thread.UncaughtExceptionHandler {
+                override fun uncaughtException(thread: Thread, error: Throwable) {
+                    append(logFile, "EXCEPCIÓN NO CONTROLADA en ${thread.name}: ${error.stackTraceToString()}")
+                    Log.e(TAG, "Uncaught exception", error)
+                    previousHandler?.uncaughtException(thread, error)
+                }
+            })
+
+            // Register one Application-level observer. It deliberately does
+            // not capture the Activity passed to installDiagnostics().
+            activity.application.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
+                override fun onActivityCreated(a: Activity, state: Bundle?) {
+                    if (a.packageName == activity.packageName) append(logFile, "Activity creada; id=${System.identityHashCode(a)}")
+                }
+                override fun onActivityStarted(a: Activity) {
+                    if (a.packageName == activity.packageName) append(logFile, "Activity iniciada; id=${System.identityHashCode(a)}")
+                }
+                override fun onActivityResumed(a: Activity) {
+                    if (a.packageName == activity.packageName) append(logFile, "Activity reanudada; id=${System.identityHashCode(a)}")
+                }
+                override fun onActivityPaused(a: Activity) {
+                    if (a.packageName == activity.packageName) append(logFile, "Activity pausada; id=${System.identityHashCode(a)}")
+                }
+                override fun onActivityStopped(a: Activity) {
+                    if (a.packageName == activity.packageName) {
+                        append(logFile, "Activity detenida; id=${System.identityHashCode(a)} finishing=${a.isFinishing}; changingConfig=${a.isChangingConfigurations}")
+                    }
+                }
+                override fun onActivitySaveInstanceState(a: Activity, state: Bundle) = Unit
+                override fun onActivityDestroyed(a: Activity) {
+                    if (a.packageName == activity.packageName) {
+                        append(logFile, "Activity destruida; id=${System.identityHashCode(a)} finishing=${a.isFinishing}; changingConfig=${a.isChangingConfigurations}")
+                        // A configuration-driven Activity recreation is not
+                        // an application exit. Keep the marker until the user
+                        // actually finishes the task.
+                        if (a.isFinishing && !a.isChangingConfigurations) {
+                            val markerDeleted = marker.delete()
+                            append(logFile, "Cierre normal de Activity; marcador eliminado=$markerDeleted")
+                        }
+                    }
+                }
+            })
         }
-        marker.writeText("started=${timestamp()}\n")
 
-        val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
-        Thread.setDefaultUncaughtExceptionHandler(object : Thread.UncaughtExceptionHandler {
-            override fun uncaughtException(thread: Thread, error: Throwable) {
-                append(logFile, "EXCEPCIÓN NO CONTROLADA en ${thread.name}: ${error.stackTraceToString()}")
-                Log.e(TAG, "Uncaught exception", error)
-                previousHandler?.uncaughtException(thread, error)
-            }
-        })
-
-        activity.application.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
-            override fun onActivityCreated(a: Activity, state: Bundle?) {
-                if (a === activity) append(logFile, "Activity creada")
-            }
-            override fun onActivityStarted(a: Activity) {
-                if (a === activity) append(logFile, "Activity iniciada")
-            }
-            override fun onActivityResumed(a: Activity) {
-                if (a === activity) append(logFile, "Activity reanudada")
-            }
-            override fun onActivityPaused(a: Activity) {
-                if (a === activity) append(logFile, "Activity pausada")
-            }
-            override fun onActivityStopped(a: Activity) {
-                if (a === activity) {
-                    append(logFile, "Activity detenida; finishing=${a.isFinishing}; changingConfig=${a.isChangingConfigurations}")
-                    // A normal Activity finish can leave its task snapshot in Recents.
-                    // Explicitly remove the task when the game is exiting.
-                    if (a.isFinishing && !a.isChangingConfigurations) {
-                        a.finishAndRemoveTask()
-                        append(logFile, "Solicitada eliminación de la tarea de Recientes")
-                    }
-                }
-            }
-            override fun onActivitySaveInstanceState(a: Activity, state: Bundle) = Unit
-            override fun onActivityDestroyed(a: Activity) {
-                if (a === activity) {
-                    append(logFile, "Activity destruida; finishing=${a.isFinishing}; changingConfig=${a.isChangingConfigurations}")
-                    if (a.isFinishing && !a.isChangingConfigurations) {
-                        val markerDeleted = marker.delete()
-                        append(logFile, "Cierre normal de Activity; marcador eliminado=$markerDeleted")
-                    }
-                }
-            }
-        })
-
-        if (previousSessionWasActive && activity.packageName.endsWith(".debug")) {
+        if (showPreviousSessionWarning && activity.packageName.endsWith(".debug")) {
             activity.window.decorView.post(object : Runnable {
                 override fun run() {
                     if (!activity.isFinishing && !activity.isDestroyed) {
                         AlertDialog.Builder(activity)
                             .setTitle("Diagnóstico de Bounce Tales")
-                            .setMessage("La sesión anterior terminó inesperadamente o fue cerrada por Android. Se guardó un informe local. Puedes compartirlo para investigar el problema.")
+                            .setMessage("El proceso anterior dejó una sesión sin cierre registrado. Se guardó un informe local. Puedes compartirlo para investigar el motivo.")
                             .setPositiveButton("Compartir informe", object : DialogInterface.OnClickListener {
                                 override fun onClick(dialog: DialogInterface, which: Int) {
                                     shareReport(activity, logFile)
