@@ -532,8 +532,7 @@ fn run_continuation_attempt_batch(name: &str) -> (bool, String) {
             if attempt % 3 == 0 && reverse_left == 0 && noise % reverse_chance as u64 == 0 {
                 reverse_left = 5 + (noise as u32 % 18);
             }
-            if attempt % 4 == 0 && wait_left == 0
-                && noise.rotate_left(17) % wait_chance as u64 == 0
+            if attempt % 4 == 0 && wait_left == 0 && noise.rotate_left(17) % wait_chance as u64 == 0
             {
                 wait_left = 3 + ((noise >> 8) as u32 % 15);
             }
