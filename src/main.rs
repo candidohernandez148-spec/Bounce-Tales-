@@ -135,8 +135,10 @@ fn android_touch_input(app: &App) -> (InputFrame, MenuKeys) {
                                 if let Some(index) = nearest {
                                     keys.up |= index < sel;
                                     keys.down |= index > sel;
-                                    keys.confirm = index == sel;
+                                    keys.confirm = true;
                                 }
+                            } else if y > 252.0 {
+                                keys.confirm = true;
                             } else if x < 80.0 {
                                 keys.left = true;
                             } else if x > 160.0 {
