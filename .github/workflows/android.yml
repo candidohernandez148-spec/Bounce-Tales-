@@ -67,6 +67,24 @@ jobs:
             exit 1
           fi
           echo "Verified both Android ABIs and the native library loader."
+          BADGING="$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK")"
+          grep -Fq "package: name='com.candidohernandez.bouncetales'" <<< "$BADGING" || {
+            echo "::error::Unexpected Android application ID."
+            exit 1
+          }
+          grep -Fq "sdkVersion:'26'" <<< "$BADGING" || {
+            echo "::error::APK minimum SDK is not 26."
+            exit 1
+          }
+          grep -Fq "targetSdkVersion:'35'" <<< "$BADGING" || {
+            echo "::error::APK target SDK is not 35."
+            exit 1
+          }
+          grep -Fq "application-label:'Bounce Tales'" <<< "$BADGING" || {
+            echo "::error::Unexpected Android application label."
+            exit 1
+          }
+          echo "Verified Android package name, SDK levels and application label."
       - name: Sign APK with persistent release key
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
