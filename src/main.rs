@@ -226,20 +226,27 @@ async fn main() {
             Some(_) => 1,
             None => clock.advance(get_frame_time()),
         };
-        let mut live = keyboard_input();
-        #[cfg(target_os = "android")]
-        {
-            let (touch, touch_keys) = android_touch_input();
-            live.left |= touch.left;
-            live.right |= touch.right;
-            live.jump |= touch.jump;
-            pending.up |= touch_keys.up;
-            pending.down |= touch_keys.down;
-            pending.left |= touch_keys.left;
-            pending.right |= touch_keys.right;
-            pending.confirm |= touch_keys.confirm;
-            pending.back |= touch_keys.back;
-        }
+        let live = {
+            #[cfg(target_os = "android")]
+            {
+                let mut live = keyboard_input();
+                let (touch, touch_keys) = android_touch_input();
+                live.left |= touch.left;
+                live.right |= touch.right;
+                live.jump |= touch.jump;
+                pending.up |= touch_keys.up;
+                pending.down |= touch_keys.down;
+                pending.left |= touch_keys.left;
+                pending.right |= touch_keys.right;
+                pending.confirm |= touch_keys.confirm;
+                pending.back |= touch_keys.back;
+                live
+            }
+            #[cfg(not(target_os = "android"))]
+            {
+                keyboard_input()
+            }
+        };
         for _ in 0..steps {
             let input = match &replay {
                 Some(r) => r.input_at(step_count),
