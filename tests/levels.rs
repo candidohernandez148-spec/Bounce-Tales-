@@ -320,23 +320,23 @@ fn pars_are_reachable() {
 }
 
 /// Jump toward elevated objectives instead of suppressing jumps near them.
-fn needs_target_jump(sim: &Sim, max_distance: f32) -> bool {
-    sim.entities.iter().any(|e| {
-        let (target, needs_height) = match &e.kind {
-            EntityKind::Switch { on: false, .. } | EntityKind::Transformer { .. } => (true, false),
+fn target_jump_hold(sim: &Sim, max_distance: f32) -> Option<u32> {
+    sim.entities.iter().find_map(|e| {
+        let (hold, needs_height) = match &e.kind {
+            EntityKind::Switch { on: false, .. } | EntityKind::Transformer { .. } => (6, false),
             EntityKind::Pickup {
                 item: Item::Gem | Item::Egg | Item::Life,
                 ..
-            }
-            | EntityKind::Exit { reached: false } => (true, true),
-            _ => (false, true),
+            } => (12, true),
+            EntityKind::Exit { reached: false } => (6, true),
+            _ => return None,
         };
         let centre = e.centre();
         let dx = centre.x - sim.ball.pos.x;
-        target
-            && dx >= 8.0
+        (dx >= 8.0
             && dx <= max_distance
-            && (!needs_height || centre.y < sim.ball.pos.y - 8.0)
+            && (!needs_height || centre.y < sim.ball.pos.y - 8.0))
+            .then_some(hold)
     })
 }
 
@@ -379,10 +379,10 @@ fn run_continuation_route(name: &str, jump_hold: u32) -> Sim {
             stall_ticks = 0;
             jump_remaining = 0;
         }
-        let target_jump = needs_target_jump(&sim, 56.0);
+        let target_jump = target_jump_hold(&sim, 56.0);
         if recovery_ticks == 0 && sim.ball.grounded && jump_remaining == 0 {
-            if target_jump {
-                jump_remaining = 18;
+            if let Some(hold) = target_jump {
+                jump_remaining = hold;
             } else if needs_platforming_jump(&sim, 1) {
                 jump_remaining = jump_hold.max(18);
             }
@@ -543,10 +543,10 @@ fn run_continuation_attempt_batch(name: &str) -> (bool, String) {
                 wait_left = 3 + ((noise >> 8) as u32 % 15);
             }
 
-            let target_jump = needs_target_jump(&sim, 56.0);
+            let target_jump = target_jump_hold(&sim, 56.0);
             if recovery_ticks == 0 && sim.ball.grounded {
-                if target_jump {
-                    jump_left = jump_left.max(18);
+                if let Some(hold) = target_jump {
+                    jump_left = jump_left.max(hold);
                 } else {
                     if obstacle_aware && needs_platforming_jump(&sim, 1) {
                         jump_left = jump_left.max(obstacle_hold);
@@ -1032,12 +1032,12 @@ fn run_spawn_mechanic_route(name: &str) -> (Sim, Vec<bounce_tales::sim::Event>, 
             stall_ticks = 0;
             jump_remaining = 0;
         }
-        let target_jump = needs_target_jump(&sim, 56.0);
+        let target_jump = target_jump_hold(&sim, 56.0);
         if recovery_ticks == 0
             && sim.ball.grounded
-            && (target_jump || tick % 90 < 4 || needs_platforming_jump(&sim, 1))
+            && (target_jump.is_some() || tick % 90 < 4 || needs_platforming_jump(&sim, 1))
         {
-            jump_remaining = 18;
+            jump_remaining = target_jump.unwrap_or(18);
         }
         let (left, right, jump) = if recovery_ticks > 0 {
             let back_up = recovery_ticks > 30;
