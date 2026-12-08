@@ -122,6 +122,22 @@ impl Renderer {
             draw_circle_lines(220.0, 18.0, 13.0, 1.5, WHITE);
             font::draw_centred(self.font(), "X", 220.0, 14.0, 1.0, WHITE);
         }
+        if matches!(
+            app.screen,
+            Screen::Menu { .. }
+                | Screen::Map { .. }
+                | Screen::Options { .. }
+                | Screen::ConfirmReset { .. }
+                | Screen::Paused { .. }
+                | Screen::GameOver { .. }
+        ) {
+            // Large on-screen navigation targets; tap menu rows to activate.
+            for (x, label) in [(48.0, "^"), (192.0, "v")] {
+                draw_circle(x, 284.0, 21.0, Color::new(0.0, 0.0, 0.0, 0.62));
+                draw_circle_lines(x, 284.0, 21.0, 2.0, WHITE);
+                font::draw_centred(self.font(), label, x, 278.0, 2.0, GOLD);
+            }
+        }
         let fade = app.fade_alpha();
         if fade > 0.0 {
             draw_rectangle(0.0, 0.0, VIEW_W, VIEW_H, Color::new(0.0, 0.0, 0.0, fade));
