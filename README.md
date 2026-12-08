@@ -26,7 +26,13 @@ Cada push a `main` ejecuta la compilación Android. El flujo comprueba que el AP
 - Enemigos que liberar, máquinas hipnóticas y jefe final Hypno Cube.
 - Mundos de bosque, mina, fábrica y circo.
 - Música y efectos de sonido generados al iniciar.
-- Progreso y ajustes guardados automáticamente.
+
+## Estado de Android
+
+La compilación Android está configurada para ARM64 y ARMv7, con icono adaptativo,
+orientación vertical y pantalla completa. La persistencia del progreso requiere
+terminar la conexión con el directorio privado de la aplicación Android; no se
+da por validada todavía en el dispositivo.
 
 ## Comprobaciones del código
 
