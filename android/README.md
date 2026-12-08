@@ -33,13 +33,17 @@ workflow:
 ## On-device Debug diagnostics
 
 The Debug package writes a private diagnostic file named
-`bounce-tales-debug.log` in its app data directory. It records Android/device
-details, process ID, Activity lifecycle events, and (on Android 11+) the
-system's historical process-exit reasons, including native crashes and
-low-memory termination when Android reports them. Uncaught Java/Kotlin
-exceptions are saved with their stack traces. A session marker detects when
-the previous process ended without a normal Activity shutdown; on the next
-Debug launch a dialog offers **Ver informe** and **Compartir informe**.
+`bounce-tales-debug.log` in its app data directory. Process diagnostics and the
+Application-level Activity observer are installed only once per process, so
+Activity recreation does not add duplicate observers or exception handlers.
+The log records Android/device details, process ID, Activity identity and
+lifecycle events, and (on Android 11+) the system's historical process-exit
+reasons, including native crashes and low-memory termination when Android
+reports them. Uncaught Java/Kotlin exceptions are saved with their stack traces.
+The session marker remains active across configuration-driven Activity
+recreation and is removed only when the task finishes normally. On the next
+Debug process launch, a remaining marker triggers a dialog offering
+**Ver informe** and **Compartir informe**.
 
 No storage permission is required: the report stays in the app's private
 storage and is shared through Android's standard share sheet. The user can
