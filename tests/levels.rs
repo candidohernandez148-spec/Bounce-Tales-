@@ -379,7 +379,7 @@ fn run_continuation_route(name: &str, jump_hold: u32) -> Sim {
             stall_ticks = 0;
             jump_remaining = 0;
         }
-        let target_jump = target_jump_hold(&sim, 56.0);
+        let target_jump = target_jump_hold(&sim, 112.0);
         if recovery_ticks == 0 && sim.ball.grounded && jump_remaining == 0 {
             if let Some(hold) = target_jump {
                 jump_remaining = hold;
@@ -543,7 +543,7 @@ fn run_continuation_attempt_batch(name: &str) -> (bool, String) {
                 wait_left = 3 + ((noise >> 8) as u32 % 15);
             }
 
-            let target_jump = target_jump_hold(&sim, 56.0);
+            let target_jump = target_jump_hold(&sim, 112.0);
             if recovery_ticks == 0 && sim.ball.grounded {
                 if let Some(hold) = target_jump {
                     jump_left = jump_left.max(hold);
@@ -1032,7 +1032,7 @@ fn run_spawn_mechanic_route(name: &str) -> (Sim, Vec<bounce_tales::sim::Event>, 
             stall_ticks = 0;
             jump_remaining = 0;
         }
-        let target_jump = target_jump_hold(&sim, 56.0);
+        let target_jump = target_jump_hold(&sim, 112.0);
         if recovery_ticks == 0
             && sim.ball.grounded
             && (target_jump.is_some() || tick % 90 < 4 || needs_platforming_jump(&sim, 1))
