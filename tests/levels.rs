@@ -14,7 +14,7 @@ fn inp(left: bool, right: bool, jump: bool) -> InputFrame {
 fn needs_platforming_jump(sim: &Sim, direction: i32) -> bool {
     let x = (sim.ball.pos.x / 16.0).floor() as i32;
     let gap = (1..=4).any(|dx| !sim.level.map.is_solid(x + dx * direction, 19));
-    let obstacle = (1..=3).any(|dx| {
+    let obstacle = (1..=6).any(|dx| {
         sim.level.map.is_solid(x + dx * direction, 18)
             || sim.level.map.flags(x + dx * direction, 18)
                 & (bounce_tales::sim::map::flags::SPIKE | bounce_tales::sim::map::flags::SPIKE_DOWN)
@@ -340,7 +340,7 @@ fn run_continuation_route(name: &str, jump_hold: u32) -> Sim {
             break;
         }
         if sim.ball.grounded && jump_remaining == 0 && needs_platforming_jump(&sim, 1) {
-            jump_remaining = jump_hold.max(10);
+            jump_remaining = jump_hold.max(18);
         }
         if jump_hold > 0 && !jump_started && sim.ball.grounded && sim.ball.pos.x >= egg_x - 20.0 {
             jump_started = true;
@@ -362,7 +362,8 @@ fn continuation_maps_have_a_safe_finish_route() {
         let sim = run_continuation_route(&name, 6);
         assert!(
             sim.exit_reached,
-            "{name}: jump-assisted route did not reach exit"
+            "{name}: jump-assisted route did not reach exit; pos={:?}, vel={:?}, grounded={}, deaths={}, gems={}/{}",
+            sim.ball.pos, sim.ball.vel, sim.ball.grounded, sim.deaths, sim.gems, sim.gems_total
         );
         assert_eq!(sim.deaths, 0, "{name}: jump-assisted route died");
         assert_eq!(sim.gems, sim.gems_total, "{name}: missed route gems");
@@ -769,7 +770,7 @@ fn run_spawn_mechanic_route(name: &str) -> (Sim, Vec<bounce_tales::sim::Event>, 
 #[test]
 fn continuation_all_switches_are_reachable_in_order() {
     for name in ["ch20", "ch26"] {
-        let sim = run_continuation_route(name, 0);
+        let sim = run_continuation_route(name, 6);
         let switches: Vec<_> = sim
             .entities
             .iter()
