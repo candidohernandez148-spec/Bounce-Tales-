@@ -77,6 +77,7 @@ object AndroidBackBridge {
     fun installDiagnostics(activity: Activity) {
         val logFile = File(activity.filesDir, LOG_NAME)
         val marker = File(activity.filesDir, SESSION_NAME)
+        val packageName = activity.packageName
         var showPreviousSessionWarning = false
 
         // Activity.onCreate may run more than once in one process (for example,
@@ -113,25 +114,25 @@ object AndroidBackBridge {
             // not capture the Activity passed to installDiagnostics().
             activity.application.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
                 override fun onActivityCreated(a: Activity, state: Bundle?) {
-                    if (a.packageName == activity.packageName) append(logFile, "Activity creada; id=${System.identityHashCode(a)}")
+                    if (a.packageName == packageName) append(logFile, "Activity creada; id=${System.identityHashCode(a)}")
                 }
                 override fun onActivityStarted(a: Activity) {
-                    if (a.packageName == activity.packageName) append(logFile, "Activity iniciada; id=${System.identityHashCode(a)}")
+                    if (a.packageName == packageName) append(logFile, "Activity iniciada; id=${System.identityHashCode(a)}")
                 }
                 override fun onActivityResumed(a: Activity) {
-                    if (a.packageName == activity.packageName) append(logFile, "Activity reanudada; id=${System.identityHashCode(a)}")
+                    if (a.packageName == packageName) append(logFile, "Activity reanudada; id=${System.identityHashCode(a)}")
                 }
                 override fun onActivityPaused(a: Activity) {
-                    if (a.packageName == activity.packageName) append(logFile, "Activity pausada; id=${System.identityHashCode(a)}")
+                    if (a.packageName == packageName) append(logFile, "Activity pausada; id=${System.identityHashCode(a)}")
                 }
                 override fun onActivityStopped(a: Activity) {
-                    if (a.packageName == activity.packageName) {
+                    if (a.packageName == packageName) {
                         append(logFile, "Activity detenida; id=${System.identityHashCode(a)} finishing=${a.isFinishing}; changingConfig=${a.isChangingConfigurations}")
                     }
                 }
                 override fun onActivitySaveInstanceState(a: Activity, state: Bundle) = Unit
                 override fun onActivityDestroyed(a: Activity) {
-                    if (a.packageName == activity.packageName) {
+                    if (a.packageName == packageName) {
                         append(logFile, "Activity destruida; id=${System.identityHashCode(a)} finishing=${a.isFinishing}; changingConfig=${a.isChangingConfigurations}")
                         // A configuration-driven Activity recreation is not
                         // an application exit. Keep the marker until the user
