@@ -520,32 +520,54 @@ fn continuation_maps_support_multiple_full_map_play_styles() {
 }
 
 
+
 /// Continuation switch puzzles must respond to contact and open only their
 /// matching coloured gates, not merely contain switch/door markers.
 #[test]
 fn continuation_switch_chapters_open_matching_gates() {
     for name in ["ch20", "ch26"] {
         let mut sim = Sim::with_level(Level::load(name).unwrap());
-        let switches: Vec<(usize, String)> = sim.entities.iter().enumerate()
+        let switches: Vec<(usize, String)> = sim
+            .entities
+            .iter()
+            .enumerate()
             .filter_map(|(i, e)| match &e.kind {
                 EntityKind::Switch { target, .. } => Some((i, target.clone())),
                 _ => None,
-            }).collect();
+            })
+            .collect();
         assert_eq!(switches.len(), 3, "{name}: expected three switches");
         for (index, target) in switches {
             let centre = sim.entities[index].centre();
             sim.ball.pos = centre;
             sim.ball.vel = vec2(0.0, 0.0);
             sim.step(InputFrame::NONE);
-            assert!(matches!(sim.entities[index].kind, EntityKind::Switch { on: true, .. }),
-                "{name}: switch {target} did not activate");
-            let matching: Vec<_> = sim.entities.iter().filter(|e| matches!(
-                &e.kind, EntityKind::Door { name, .. } if name == &target
-            )).collect();
-            assert!(!matching.is_empty(), "{name}: switch {target} has no matching gate");
-            assert!(matching.iter().all(|e| matches!(
-                e.kind, EntityKind::Door { switched: true, .. }
-            )), "{name}: switch {target} did not open/build its matching gate");
+            assert!(
+                matches!(
+                    sim.entities[index].kind,
+                    EntityKind::Switch { on: true, .. }
+                ),
+                "{name}: switch {target} did not activate"
+            );
+            let matching: Vec<_> = sim
+                .entities
+                .iter()
+                .filter(|e| {
+                    matches!(
+                        &e.kind, EntityKind::Door { name, .. } if name == &target
+                    )
+                })
+                .collect();
+            assert!(
+                !matching.is_empty(),
+                "{name}: switch {target} has no matching gate"
+            );
+            assert!(
+                matching
+                    .iter()
+                    .all(|e| matches!(e.kind, EntityKind::Door { switched: true, .. })),
+                "{name}: switch {target} did not open/build its matching gate"
+            );
         }
     }
 }
@@ -556,17 +578,28 @@ fn continuation_switch_chapters_open_matching_gates() {
 fn continuation_transformers_change_the_ball_form() {
     use bounce_tales::sim::ball::Form;
     let mut sim = Sim::with_level(Level::load("ch28").unwrap());
-    let transformers: Vec<(usize, Form)> = sim.entities.iter().enumerate()
+    let transformers: Vec<(usize, Form)> = sim
+        .entities
+        .iter()
+        .enumerate()
         .filter_map(|(i, e)| match e.kind {
             EntityKind::Transformer { form, .. } => Some((i, form)),
             _ => None,
-        }).collect();
-    assert_eq!(transformers.len(), 3, "ch28 needs normal, stone and balloon transformers");
+        })
+        .collect();
+    assert_eq!(
+        transformers.len(),
+        3,
+        "ch28 needs normal, stone and balloon transformers"
+    );
     for (index, expected) in transformers {
         sim.ball.pos = sim.entities[index].centre();
         sim.ball.vel = vec2(0.0, 0.0);
         sim.step(InputFrame::NONE);
-        assert_eq!(sim.ball.form, expected, "ch28 transformer {index} did not apply {expected:?}");
+        assert_eq!(
+            sim.ball.form, expected,
+            "ch28 transformer {index} did not apply {expected:?}"
+        );
     }
 }
 
@@ -582,13 +615,21 @@ fn continuation_flooded_passage_has_active_water_physics() {
                 break;
             }
         }
-        if water_cell.is_some() { break; }
+        if water_cell.is_some() {
+            break;
+        }
     }
     let (x, y) = water_cell.expect("ch29 contains water cells");
-    sim.ball.pos = vec2((x as f32 + 0.5) * 16.0, (y as f32 + 0.5) * 16.0);
+    sim.ball.pos = vec2(
+        (x as f32 + 0.5) * 16.0,
+        (y as f32 + 0.5) * 16.0,
+    );
     sim.ball.vel = vec2(0.0, 0.0);
     sim.step(InputFrame::NONE);
-    assert!(sim.ball.water > 0.0, "ch29 water does not submerge the ball");
+    assert!(
+        sim.ball.water > 0.0,
+        "ch29 water does not submerge the ball"
+    );
 }
 
 /// Chapter 22's fan must apply wind to the ball, and chapter 23's catapult
@@ -596,24 +637,39 @@ fn continuation_flooded_passage_has_active_water_physics() {
 #[test]
 fn continuation_fan_and_catapult_mechanics_are_active() {
     let mut fan_sim = Sim::with_level(Level::load("ch22").unwrap());
-    let fan = fan_sim.entities.iter().position(|e| matches!(e.kind, EntityKind::Fan { .. }))
+    let fan = fan_sim
+        .entities
+        .iter()
+        .position(|e| matches!(e.kind, EntityKind::Fan { .. }))
         .expect("ch22 fan");
     fan_sim.ball.pos = fan_sim.entities[fan].centre();
     fan_sim.ball.vel = vec2(0.0, 0.0);
     fan_sim.step(InputFrame::NONE);
-    assert!(fan_sim.ball.wind.length() > 0.0, "ch22 fan applies no wind");
+    assert!(
+        fan_sim.ball.wind.length() > 0.0,
+        "ch22 fan applies no wind"
+    );
 
     let mut catapult_sim = Sim::with_level(Level::load("ch23").unwrap());
-    let catapult = catapult_sim.entities.iter().position(|e| matches!(e.kind, EntityKind::Catapult { .. }))
+    let catapult = catapult_sim
+        .entities
+        .iter()
+        .position(|e| matches!(e.kind, EntityKind::Catapult { .. }))
         .expect("ch23 catapult");
     catapult_sim.ball.pos = catapult_sim.entities[catapult].centre();
     catapult_sim.ball.vel = vec2(0.0, 0.0);
     catapult_sim.step(InputFrame::NONE);
-    assert!(catapult_sim.held.is_some(), "ch23 catapult did not catch the ball");
+    assert!(
+        catapult_sim.held.is_some(),
+        "ch23 catapult did not catch the ball"
+    );
     let mut launched = false;
     for _ in 0..20 {
         catapult_sim.step(InputFrame::NONE);
-        launched |= catapult_sim.events.iter().any(|e| matches!(e, bounce_tales::sim::Event::Launched { .. }));
+        launched |= catapult_sim
+            .events
+            .iter()
+            .any(|e| matches!(e, bounce_tales::sim::Event::Launched { .. }));
     }
     assert!(launched, "ch23 catapult did not launch the ball");
 }
@@ -622,21 +678,34 @@ fn continuation_fan_and_catapult_mechanics_are_active() {
 #[test]
 fn continuation_wheel_rotates_during_simulation() {
     let mut sim = Sim::with_level(Level::load("ch27").unwrap());
-    let wheel = sim.entities.iter().position(|e| matches!(e.kind, EntityKind::Wheel { .. }))
+    let wheel = sim
+        .entities
+        .iter()
+        .position(|e| matches!(e.kind, EntityKind::Wheel { .. }))
         .expect("ch27 wheel");
     let before = match sim.entities[wheel].kind {
         EntityKind::Wheel { angle, .. } => angle,
         _ => unreachable!(),
     };
-    let car_before: Vec<_> = sim.entities.iter().filter(|e| matches!(e.kind, EntityKind::Platform(_)))
-        .map(|e| e.pos).collect();
-    for _ in 0..60 { sim.step(InputFrame::NONE); }
+    let car_before: Vec<_> = sim
+        .entities
+        .iter()
+        .filter(|e| matches!(e.kind, EntityKind::Platform(_)))
+        .map(|e| e.pos)
+        .collect();
+    for _ in 0..60 {
+        sim.step(InputFrame::NONE);
+    }
     let after = match sim.entities[wheel].kind {
         EntityKind::Wheel { angle, .. } => angle,
         _ => unreachable!(),
     };
-    let car_after: Vec<_> = sim.entities.iter().filter(|e| matches!(e.kind, EntityKind::Platform(_)))
-        .map(|e| e.pos).collect();
+    let car_after: Vec<_> = sim
+        .entities
+        .iter()
+        .filter(|e| matches!(e.kind, EntityKind::Platform(_)))
+        .map(|e| e.pos)
+        .collect();
     assert_ne!(before, after, "ch27 wheel angle did not advance");
     assert_ne!(car_before, car_after, "ch27 wheel cars did not move");
 }
