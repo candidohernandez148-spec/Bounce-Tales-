@@ -334,3 +334,49 @@ fn continuation_chapters_load_and_run() {
         }
     }
 }
+
+
+/// Continuation maps must have their own collision layout, not palette swaps
+/// over a shared template. Also lock in fixes for the three known design bugs.
+#[test]
+fn continuation_maps_are_distinct_and_key_mechanics_are_present() {
+    let mut layouts = Vec::new();
+    for n in 16..=30 {
+        let name = format!("ch{n:02}");
+        let level = Level::load(&name).unwrap();
+        let layout: Vec<_> = (0..level.map.height as i32)
+            .flat_map(|y| (0..level.map.width as i32).map(move |x| level.map.get(x, y)))
+            .collect();
+        assert!(
+            !layouts.contains(&layout),
+            "{name} reuses another continuation map's collision layout"
+        );
+        layouts.push(layout);
+    }
+
+    let switches = Level::load("ch20").unwrap();
+    assert_eq!(
+        switches.objects.iter().filter(|o| o.kind == "switch").count(),
+        3,
+        "The Three Switches needs three actual switches"
+    );
+    assert_eq!(
+        switches.objects.iter().filter(|o| o.kind == "door").count(),
+        3,
+        "The Three Switches needs three matching doors"
+    );
+
+    let wheel = Level::load("ch27").unwrap();
+    let wheel = wheel.objects.iter().find(|o| o.kind == "wheel").unwrap();
+    assert!(
+        wheel.pos.y + wheel.size.y <= 18.0 * 16.0,
+        "Spinning Heights wheel must clear the floor"
+    );
+
+    let flooded = Level::load("ch29").unwrap();
+    let water_cells = (0..flooded.map.height as i32)
+        .flat_map(|y| (0..flooded.map.width as i32).map(move |x| flooded.map.flags(x, y)))
+        .filter(|flags| flags & bounce_tales::sim::map::flags::WATER != 0)
+        .count();
+    assert!(water_cells >= 12, "Flooded Passage needs a real pool, got {water_cells} water cells");
+}
