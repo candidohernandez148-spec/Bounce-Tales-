@@ -103,15 +103,23 @@ object AndroidBackBridge {
                 if (a === activity) append(logFile, "Activity pausada")
             }
             override fun onActivityStopped(a: Activity) {
-                if (a === activity) append(logFile, "Activity detenida")
+                if (a === activity) {
+                    append(logFile, "Activity detenida; finishing=${a.isFinishing}; changingConfig=${a.isChangingConfigurations}")
+                    // A normal Activity finish can leave its task snapshot in Recents.
+                    // Explicitly remove the task when the game is exiting.
+                    if (a.isFinishing && !a.isChangingConfigurations) {
+                        a.finishAndRemoveTask()
+                        append(logFile, "Solicitada eliminación de la tarea de Recientes")
+                    }
+                }
             }
             override fun onActivitySaveInstanceState(a: Activity, state: Bundle) = Unit
             override fun onActivityDestroyed(a: Activity) {
                 if (a === activity) {
-                    append(logFile, "Activity destruida; finishing=${a.isFinishing}")
+                    append(logFile, "Activity destruida; finishing=${a.isFinishing}; changingConfig=${a.isChangingConfigurations}")
                     if (a.isFinishing && !a.isChangingConfigurations) {
-                        marker.delete()
-                        append(logFile, "Cierre normal de Activity")
+                        val markerDeleted = marker.delete()
+                        append(logFile, "Cierre normal de Activity; marcador eliminado=$markerDeleted")
                     }
                 }
             }
