@@ -23,35 +23,14 @@ fn spanish_label(label: &str) -> &str {
     match label {
         "PLAY" => "JUGAR",
         "OPTIONS" => "OPCIONES",
-        "COMO JUGAR" => "COMO JUGAR",
+        "HOW TO PLAY" => "COMO JUGAR",
         "QUIT" => "SALIR",
         "RESUME" => "CONTINUAR",
         "RESTART LEVEL" => "REINICIAR NIVEL",
-        "MAPA MUNDIAL" => "MAPA MUNDIAL",
+        "WORLD MAP" => "MAPA MUNDIAL",
         "NO" => "NO",
         "YES" => "SI",
         "TRY AGAIN" => "REINTENTAR",
-        "PAUSA" => "PAUSA",
-        "BORRAR TODO" => "BORRAR TODO",
-        "PROGRESO?" => "PROGRESO?",
-        "PRESS SPACE" => "PULSA ESPACIO",
-        "A FAN REMAKE" => "RECREACION DE FANS",
-        "BLOQUEADO - COMPLETA EL NIVEL ANTERIOR" => "BLOQUEADO - COMPLETA EL NIVEL ANTERIOR",
-        "ESPACIO JUGAR   ESC VOLVER" => "ESPACIO JUGAR   ESC VOLVER",
-        "ARRIBA ABAJO ELEGIR IZQ DER CAMBIAR" => "ARRIBA ABAJO ELEGIR  IZQ DER CAMBIAR",
-        "LEFT RIGHT" => "IZQ DER",
-        "ROLL" => "RODAR",
-        "UP W SPACE" => "ARRIBA W ESPACIO",
-        "JUMP" => "SALTAR",
-        "ESC P" => "ESC P",
-        "PAUSE" => "PAUSA",
-        "SOUND ON/OFF" => "SONIDO SI/NO",
-        "MUSIC" => "MUSICA",
-        "EFFECTS" => "EFECTOS",
-        "RECOGE GEMAS Y HUEVOS," => "RECOGE GEMAS Y HUEVOS,",
-        "LLEGA A LA SALIDA." => "LLEGA A LA SALIDA.",
-        "PISA A LAS CRIATURAS" => "PISA A LAS CRIATURAS",
-        "Y LIBERALAS. CUIDADO CON PINCHOS!" => "Y LIBERALAS. CUIDADO CON PINCHOS!",
         _ => label,
     }
 }
@@ -305,7 +284,7 @@ impl Renderer {
             .map(|l| app.progress.get(&l.name).eggs.min(l.eggs_total))
             .sum();
         let totals = format!(
-            "SCORE {:06}   EGGS {}/{}",
+            "PUNTOS {:06}   HUEVOS {}/{}",
             app.progress.total_score(),
             eggs_found,
             eggs_total
