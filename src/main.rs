@@ -15,7 +15,6 @@ use bounce_tales::replay::Replay;
 use bounce_tales::save::{self, SaveData};
 use bounce_tales::sim::{DEFAULT_LEVEL, FixedStep, InputFrame};
 #[cfg(target_os = "android")]
-use render::letterbox;
 use render::{Renderer, SCREEN_H, SCREEN_W};
 use sound::Sounds;
 
@@ -57,7 +56,7 @@ fn window_conf() -> Conf {
         window_width: (SCREEN_W * opts.scale) as i32,
         window_height: (SCREEN_H * opts.scale) as i32,
         // Android uses the full device surface; the 240x320 game viewport is
-        // scaled and letterboxed by the renderer instead of resizing a window.
+        // scaled edge-to-edge by the renderer.
         window_resizable: !cfg!(target_os = "android"),
         high_dpi: cfg!(target_os = "android"),
         fullscreen: cfg!(target_os = "android"),
@@ -67,14 +66,12 @@ fn window_conf() -> Conf {
 
 #[cfg(target_os = "android")]
 fn android_touch_points() -> Vec<(f32, f32, TouchPhase)> {
-    let (window_w, window_h) = (screen_width(), screen_height());
-    let (offset_x, offset_y, scale) = letterbox(window_w, window_h);
     touches_local()
         .into_iter()
         .map(|touch| {
-            let x = (touch.position.x + 1.0) * 0.5 * window_w;
-            let y = (touch.position.y + 1.0) * 0.5 * window_h;
-            ((x - offset_x) / scale, (y - offset_y) / scale, touch.phase)
+            let x = (touch.position.x + 1.0) * 0.5 * SCREEN_W as f32;
+            let y = (touch.position.y + 1.0) * 0.5 * SCREEN_H as f32;
+            (x, y, touch.phase)
         })
         .collect()
 }
