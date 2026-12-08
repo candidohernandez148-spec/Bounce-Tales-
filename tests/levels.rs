@@ -520,7 +520,6 @@ fn continuation_maps_support_multiple_full_map_play_styles() {
 }
 
 
-
 /// Continuation switch puzzles must respond to contact and open only their
 /// matching coloured gates, not merely contain switch/door markers.
 #[test]
@@ -620,10 +619,7 @@ fn continuation_flooded_passage_has_active_water_physics() {
         }
     }
     let (x, y) = water_cell.expect("ch29 contains water cells");
-    sim.ball.pos = vec2(
-        (x as f32 + 0.5) * 16.0,
-        (y as f32 + 0.5) * 16.0,
-    );
+    sim.ball.pos = vec2((x as f32 + 0.5) * 16.0, (y as f32 + 0.5) * 16.0);
     sim.ball.vel = vec2(0.0, 0.0);
     sim.step(InputFrame::NONE);
     assert!(
@@ -645,10 +641,7 @@ fn continuation_fan_and_catapult_mechanics_are_active() {
     fan_sim.ball.pos = fan_sim.entities[fan].centre();
     fan_sim.ball.vel = vec2(0.0, 0.0);
     fan_sim.step(InputFrame::NONE);
-    assert!(
-        fan_sim.ball.wind.length() > 0.0,
-        "ch22 fan applies no wind"
-    );
+    assert!(fan_sim.ball.wind.length() > 0.0, "ch22 fan applies no wind");
 
     let mut catapult_sim = Sim::with_level(Level::load("ch23").unwrap());
     let catapult = catapult_sim
