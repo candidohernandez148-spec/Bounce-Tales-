@@ -77,11 +77,6 @@ fn android_touch_points() -> Vec<(f32, f32, TouchPhase)> {
 
 #[cfg(target_os = "android")]
 fn android_apply_tap(app: &App, x: f32, y: f32, keys: &mut MenuKeys) {
-    if y < 48.0 && x > 198.0 {
-        keys.back = true;
-        return;
-    }
-
     let select_row = |start: f32, count: usize, line: f32, keys: &mut MenuKeys| {
         let index = ((y - start + line * 0.5) / line).floor() as isize;
         if (24.0..=216.0).contains(&x)
