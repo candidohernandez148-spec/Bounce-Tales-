@@ -19,8 +19,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Set up Rust 1.95 (cargo-quad-apk compatibility)
-        uses: dtolnay/rust-toolchain@1.95.0
+        uses: dtolnay/rust-toolchain@stable
         with:
+          toolchain: 1.95.0
           targets: aarch64-linux-android, armv7-linux-androideabi
       - name: Set up Java
         uses: actions/setup-java@v4
