@@ -1004,14 +1004,37 @@ impl Sim {
             let Some(p) = self.platform(i).cloned() else {
                 continue;
             };
+            let wheel_car = self.entities.iter().enumerate().any(|(wheel, entity)| {
+                matches!(
+                    &entity.kind,
+                    EntityKind::Wheel { count, .. }
+                        if i > wheel && i <= wheel + *count as usize
+                )
+            });
+            // A wheel car follows a curved path. Near the bottom of the
+            // circle its top can move several pixels between collision
+            // samples, so use a small swept-contact tolerance for boarding.
+            if wheel_car {
+                let bottom = self.ball.pos.y + self.ball.radius;
+                let half = p.width / 2.0 + self.ball.radius * 0.5;
+                let over_car = (self.ball.pos.x - p.top_centre.x).abs() <= half;
+                if over_car
+                    && self.ball.vel.y >= p.vel.y
+                    && bottom >= p.top_centre.y - 8.0
+                    && bottom <= p.top_centre.y + 12.0
+                {
+                    self.ball.pos.y = p.top_centre.y - self.ball.radius;
+                    self.ball.vel.x -= p.vel.x;
+                    self.ball.vel.y = 0.0;
+                    self.ball.grounded = true;
+                    self.ball.jumping = false;
+                    self.ball.air_ticks = 0;
+                    self.ball.ground_normal = macroquad::math::vec2(0.0, -1.0);
+                    self.riding = Some(i);
+                    return 0.0;
+                }
+            }
             if let Some(impact) = p.try_land(&mut self.ball, prev_bottom) {
-                let wheel_car = self.entities.iter().enumerate().any(|(wheel, entity)| {
-                    matches!(
-                        &entity.kind,
-                        EntityKind::Wheel { count, .. }
-                            if i > wheel && i <= wheel + *count as usize
-                    )
-                });
                 if wheel_car && !self.ball.grounded {
                     // Wheel cars are meant to be boarded and ridden, not to
                     // bounce the player off on an otherwise valid landing.
