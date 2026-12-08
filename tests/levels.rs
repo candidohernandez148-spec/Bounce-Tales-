@@ -518,17 +518,21 @@ fn run_continuation_attempt_batch(name: &str) -> (bool, String) {
             // mutate the next control pattern using the last failure location.
             if sim.deaths > observed_deaths {
                 observed_deaths = sim.deaths;
-                pending_death_x = sim.events.iter().find_map(|event| match event {
-                    bounce_tales::sim::Event::Died { pos, .. } => Some(pos.x),
-                    _ => None,
-                }).or(Some(sim.ball.pos.x));
+                pending_death_x = sim
+                    .events
+                    .iter()
+                    .find_map(|event| match event {
+                        bounce_tales::sim::Event::Died { pos, .. } => Some(pos.x),
+                        _ => None,
+                    })
+                    .or(Some(sim.ball.pos.x));
             }
             if sim.dying == 0 && sim.game_over == 0 {
                 if let Some(death_x) = pending_death_x.take() {
                     // Change the next attempt based on where the previous one
                     // failed: alternate jump height and cadence near that zone.
-                    adaptive_hold = [6, 10, 14, 18, 22]
-                        [(observed_deaths as usize + death_x as usize / 32) % 5];
+                    adaptive_hold =
+                        [6, 10, 14, 18, 22][(observed_deaths as usize + death_x as usize / 32) % 5];
                     adaptive_period = [0, 24, 36, 48, 60, 72, 96]
                         [(observed_deaths as usize + death_x as usize / 64) % 7];
                     jump_left = 0;
