@@ -1,46 +1,34 @@
-# Android build
+# Android integration
 
-Bounce Tales runs its existing Rust + Macroquad game runtime on Android.
-The APK is packaged with the Rust-2024-compatible `cargo-quad-apk` fork.
+The Android APK is built with Rust + Macroquad. A small Kotlin bridge adapts
+Android's system Back action to the Escape key already handled by the Rust game.
 
-## Requirements
+## Build
 
-- Rust 1.95.0 (the compatible Cargo API version used by the packaging tool).
-- Android SDK Platform 35 and Build Tools 35.0.0.
-- Android NDK 28.2.13676358.
-- JDK 17 and `zip`.
-- Rust targets `aarch64-linux-android` and `armv7-linux-androideabi`.
+The Android workflow first builds
+`android/bridge/build/libs/android-bridge-all.jar` with Gradle/Kotlin, then
+passes that JAR to `cargo-quad-apk` through the root `quad.toml`:
 
-## Build an APK locally
+- `comptime_jar_files` makes the bridge visible to javac when compiling
+  Macroquad's generated `MainActivity`.
+- `runtime_jar_files` includes the Kotlin bridge and Kotlin standard library
+  in the APK's DEX output.
+- `android/main_activity.inject` overrides `MainActivity.onBackPressed()`
+  and calls the Kotlin bridge.
 
-Install the Android SDK/NDK, then set the environment:
+The bridge dispatches Android Escape key-down/key-up events through the
+Activity. Macroquad's focused `QuadSurface` receives them through its regular
+key listener, and Rust's existing `MenuKeys.back` logic handles pause/resume.
 
-```sh
-export ANDROID_HOME="$HOME/Android/Sdk"
-export NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
-rustup toolchain install 1.95.0
-rustup target add --toolchain 1.95.0 aarch64-linux-android armv7-linux-androideabi
-cargo +1.95.0 install --git https://github.com/hoklims/cargo-quad-apk --locked cargo-quad-apk
-cargo +1.95.0 quad-apk build --release --bin bounce_tales
-```
+## Lifecycle
 
-The explicit `cargo-quad-apk` package selector is required because the upstream
-fork repository also contains a second binary package.
-The APK is written under `target/android-artifacts/release/apk/`.
-GitHub Actions builds the same targets and uploads the artifact as
-`bounce-tales-android-apk`.
+Miniquad continues to own native surface and activity lifecycle callbacks
+(`activityOnResume`, `activityOnPause`, etc.). The Kotlin bridge does not
+duplicate native lifecycle state or keep the game running while Android has
+paused the Activity.
 
-## Touch controls
+## Verification boundary
 
-During a level, hold the left and right circles to roll and hold JUMP to jump.
-Tap the upper-right pause control to pause/back. Desktop keyboard controls
-remain available.
-
-## Kotlin integration status
-
-This milestone uses Macroquad's NativeActivity-based Android runtime so its
-OpenGL render loop and input lifecycle remain owned by miniquad. A Kotlin
-activity/bridge has not yet been added: it must preserve that native activity
-contract rather than replacing the game entry point with a regular Activity.
-The Kotlin layer will be added after the APK build is reproducible, then
-validated together with pause/resume and back handling on an Android device.
+CI verifies that the Kotlin bridge compiles, that javac can resolve it, and
+that D8 packages it into the APK. Back-button delivery and pause/resume still
+require runtime testing on an Android emulator or physical device.

@@ -1,0 +1,4 @@
+# Extra Android Java/Kotlin bridge consumed by cargo-quad-apk.
+main_activity_inject = "android/main_activity.inject"
+comptime_jar_files = ["android/bridge/build/libs/android-bridge-all.jar"]
+runtime_jar_files = ["android/bridge/build/libs/android-bridge-all.jar"]

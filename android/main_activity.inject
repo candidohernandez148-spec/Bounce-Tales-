@@ -1,0 +1,10 @@
+//% IMPORTS
+import com.candidohernandez.bouncetales.android.AndroidBackBridge;
+//% END
+
+//% MAIN_ACTIVITY_BODY
+@Override
+public void onBackPressed() {
+    AndroidBackBridge.dispatchBack(this);
+}
+//% END
