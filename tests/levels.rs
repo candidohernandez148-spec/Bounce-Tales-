@@ -503,9 +503,18 @@ fn continuation_maps_support_multiple_full_map_play_styles() {
         for (period, hold) in strategies {
             let (sim, min_x, max_x) = run_exploration_route(&name, period, hold);
             let width = sim.level.map.width as f32 * 16.0;
-            assert!(min_x < width * 0.30, "{name}: did not explore the left side");
-            assert!(max_x > width * 0.70, "{name}: did not explore the right side");
-            assert!(sim.exit_reached, "{name}: strategy {period}/{hold} did not finish");
+            assert!(
+                min_x < width * 0.30,
+                "{name}: did not explore the left side"
+            );
+            assert!(
+                max_x > width * 0.70,
+                "{name}: did not explore the right side"
+            );
+            assert!(
+                sim.exit_reached,
+                "{name}: strategy {period}/{hold} did not finish"
+            );
         }
     }
 }
