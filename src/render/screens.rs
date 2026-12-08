@@ -46,7 +46,14 @@ impl Renderer {
                 self.draw_backdrop(t);
                 self.draw_logo(48.0, 4.0, t);
                 if (t / 30).is_multiple_of(2) {
-                    font::draw_centred(self.font(), "PULSA ESPACIO", VIEW_W / 2.0, 214.0, 1.0, WHITE);
+                    font::draw_centred(
+                        self.font(),
+                        "PULSA ESPACIO",
+                        VIEW_W / 2.0,
+                        214.0,
+                        1.0,
+                        WHITE,
+                    );
                 }
                 font::draw_centred(
                     self.font(),
