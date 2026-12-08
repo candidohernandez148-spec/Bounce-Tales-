@@ -1,36 +1,48 @@
 package com.candidohernandez.bouncetales.android
 
 import android.app.Activity
+import android.os.Build
 import android.os.SystemClock
 import android.view.KeyEvent
 
 /**
  * Adapts Android's system Back action to the Escape key understood by Macroquad.
  *
- * Dispatching through Activity lets the focused QuadSurface receive the normal
- * KeyEvent path; Rust's existing Escape handling then opens/closes the pause
- * menu without introducing a second pause state.
+ * Android 13+ uses the platform back-invoked callback. Earlier Android versions
+ * are intercepted by MainActivity.onKeyDown in the injected Java template.
  */
 object AndroidBackBridge {
     @JvmStatic
+    fun registerBackCallback(activity: Activity) {
+        if (Build.VERSION.SDK_INT >= 33) {
+            activity.onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT
+            ) {
+                dispatchBack(activity)
+            }
+        }
+    }
+
+    @JvmStatic
     fun dispatchBack(activity: Activity) {
         val downTime = SystemClock.uptimeMillis()
-        val down = KeyEvent(
-            downTime,
-            downTime,
-            KeyEvent.ACTION_DOWN,
-            KeyEvent.KEYCODE_ESCAPE,
-            0
+        activity.dispatchKeyEvent(
+            KeyEvent(
+                downTime,
+                downTime,
+                KeyEvent.ACTION_DOWN,
+                KeyEvent.KEYCODE_ESCAPE,
+                0
+            )
         )
-        activity.dispatchKeyEvent(down)
-
-        val up = KeyEvent(
-            downTime,
-            SystemClock.uptimeMillis(),
-            KeyEvent.ACTION_UP,
-            KeyEvent.KEYCODE_ESCAPE,
-            0
+        activity.dispatchKeyEvent(
+            KeyEvent(
+                downTime,
+                SystemClock.uptimeMillis(),
+                KeyEvent.ACTION_UP,
+                KeyEvent.KEYCODE_ESCAPE,
+                0
+            )
         )
-        activity.dispatchKeyEvent(up)
     }
 }
