@@ -848,18 +848,21 @@ impl Renderer {
         font::draw_centred(&self.sprites.font, "II", 220.0, 24.0, 1.0, WHITE);
     }
 
-    /// Scales the game target onto the window.
+    /// Scales the game target to fill the complete window surface.
     pub fn present(&self) {
         set_default_camera();
         clear_background(LETTERBOX);
-        let (x, y, scale) = letterbox(screen_width(), screen_height());
+        let (window_w, window_h) = (screen_width(), screen_height());
+        // Mobile presentation fills the complete immersive surface. The
+        // original 240x320 art is scaled independently on each axis so no
+        // unused bars remain on modern tall phone displays.
         draw_texture_ex(
             &self.target.texture,
-            x,
-            y,
+            0.0,
+            0.0,
             WHITE,
             DrawTextureParams {
-                dest_size: Some(vec2(SCREEN_W as f32 * scale, SCREEN_H as f32 * scale)),
+                dest_size: Some(vec2(window_w, window_h)),
                 // Render-target textures are stored bottom-up; flip so the
                 // window matches the screenshot (which export_png flips itself).
                 flip_y: true,
