@@ -872,6 +872,7 @@ mod tests {
     fn touch_map_selection_can_jump_directly_to_a_tapped_level() {
         let mut app = App::new();
         app.progress.seen.insert("intro".into());
+        app.progress.unlock_all = true;
         app.screen = Screen::Map { sel: 0 };
         let target = app.levels.len().saturating_sub(1);
         app.step(
