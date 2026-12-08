@@ -704,9 +704,7 @@ fn continuation_wheel_rotates_during_simulation() {
 
 /// Drives from the real spawn using only player input and records whether
 /// chapter mechanics are encountered during an ordinary traversal.
-fn run_spawn_mechanic_route(
-    name: &str,
-) -> (Sim, Vec<bounce_tales::sim::Event>, bool, bool, bool) {
+fn run_spawn_mechanic_route(name: &str) -> (Sim, Vec<bounce_tales::sim::Event>, bool, bool, bool) {
     let mut sim = Sim::with_level(Level::load(name).unwrap());
     let mut events = Vec::new();
     let mut water_seen = false;
