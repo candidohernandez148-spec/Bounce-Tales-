@@ -48,7 +48,7 @@ impl Renderer {
                 if (t / 30).is_multiple_of(2) {
                     font::draw_centred(
                         self.font(),
-                        "PULSA ESPACIO",
+                        "TOCA PARA CONTINUAR",
                         VIEW_W / 2.0,
                         214.0,
                         1.0,
@@ -105,6 +105,21 @@ impl Renderer {
                 // "GAME OVER" itself is the HUD's; the choices go under it.
                 self.draw_menu(app::GAME_OVER_MENU, sel, 196.0, t);
             }
+        }
+        if matches!(
+            app.screen,
+            Screen::Menu { .. }
+                | Screen::Help
+                | Screen::Map { .. }
+                | Screen::Options { .. }
+                | Screen::ConfirmReset { .. }
+                | Screen::Paused { .. }
+                | Screen::GameOver { .. }
+                | Screen::Cutscene
+        ) {
+            draw_circle(220.0, 18.0, 13.0, Color::new(0.0, 0.0, 0.0, 0.72));
+            draw_circle_lines(220.0, 18.0, 13.0, 1.5, WHITE);
+            font::draw_centred(self.font(), "X", 220.0, 14.0, 1.0, WHITE);
         }
         let fade = app.fade_alpha();
         if fade > 0.0 {
@@ -347,7 +362,7 @@ impl Renderer {
         font::draw_centred(f, &line, VIEW_W / 2.0, y + 22.0, 1.0, WHITE);
         font::draw_centred(
             f,
-            "ESPACIO JUGAR   ESC VOLVER",
+            "TOCA UN NIVEL PARA JUGAR",
             VIEW_W / 2.0,
             y + 38.0,
             1.0,
@@ -424,7 +439,7 @@ impl Renderer {
                 }
             }
         }
-        let hint = "ARRIBA ABAJO ELEGIR IZQ DER CAMBIAR";
+        let hint = "TOCA UNA OPCION - TOCA LOS LADOS PARA AJUSTAR";
         font::draw_centred(
             f,
             hint,
@@ -441,18 +456,16 @@ impl Renderer {
         draw_rectangle(x, y, w, h, Color::new(0.0, 0.0, 0.0, 0.75));
         font::draw_centred(f, "COMO JUGAR", VIEW_W / 2.0, y + 10.0, 2.0, GOLD);
         let rows = [
-            ("IZQ DER", "RODAR"),
-            ("A D", "RODAR"),
-            ("ARRIBA W ESPACIO", "SALTAR"),
-            ("ESC P", "PAUSA"),
-            ("M", "SONIDO SI/NO"),
-            ("- =", "MUSICA"),
-            ("[ ]", "EFECTOS"),
+            ("IZQUIERDA / DERECHA", "MOVER"),
+            ("BOTON SALTAR", "SALTAR"),
+            ("BOTON II", "PAUSA"),
+            ("TOCA OPCIONES", "AJUSTAR SONIDO"),
+            ("TOCA UN NIVEL", "JUGAR"),
         ];
-        for (i, (keys, what)) in rows.iter().enumerate() {
-            let ry = y + 40.0 + i as f32 * 14.0;
-            font::draw(f, keys, vec2(x + 10.0, ry), 1.0, GOLD, true);
-            font::draw(f, what, vec2(x + 110.0, ry), 1.0, WHITE, true);
+        for (i, (control, what)) in rows.iter().enumerate() {
+            let ry = y + 42.0 + i as f32 * 17.0;
+            font::draw(f, control, vec2(x + 8.0, ry), 1.0, GOLD, true);
+            font::draw(f, what, vec2(x + 142.0, ry), 1.0, WHITE, true);
         }
         let tips = [
             "RECOGE GEMAS Y HUEVOS,",
@@ -470,7 +483,7 @@ impl Renderer {
                 WHITE,
             );
         }
-        font::draw_centred(f, "PULSA ESPACIO", VIEW_W / 2.0, y + h - 16.0, 1.0, GOLD);
+        font::draw_centred(f, "TOCA PARA CONTINUAR", VIEW_W / 2.0, y + h - 16.0, 1.0, GOLD);
     }
 }
 
