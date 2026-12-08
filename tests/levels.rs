@@ -370,6 +370,157 @@ fn continuation_maps_have_a_safe_finish_route() {
     }
 }
 
+/// Run a batch of independent control strategies against one continuation map.
+/// Each attempt starts from the real spawn and uses only player input. The
+/// controller varies jump cadence, jump duration, and recovery from stalls.
+fn run_continuation_attempt_batch(name: &str) -> (bool, String) {
+    // (periodic jump period, periodic hold, obstacle jump hold, obstacle-aware)
+    const STRATEGIES: [(u32, u32, u32, bool); 20] = [
+        (0, 0, 0, false),
+        (0, 0, 6, true),
+        (0, 0, 10, true),
+        (0, 0, 16, true),
+        (30, 2, 0, false),
+        (36, 4, 0, false),
+        (42, 6, 0, false),
+        (48, 8, 0, false),
+        (54, 3, 6, true),
+        (60, 5, 10, true),
+        (72, 8, 14, true),
+        (84, 4, 16, true),
+        (96, 8, 8, true),
+        (108, 12, 12, true),
+        (120, 16, 16, true),
+        (40, 1, 12, true),
+        (64, 2, 16, true),
+        (80, 10, 6, true),
+        (100, 6, 10, true),
+        (0, 0, 20, true),
+    ];
+
+    let mut best_progress = f32::MIN;
+    let mut best_attempt = 0usize;
+    let mut best_pos = vec2(0.0, 0.0);
+    let mut best_gems = 0;
+    let mut best_deaths = 0;
+    for (attempt, (period, pulse, obstacle_hold, obstacle_aware)) in
+        STRATEGIES.into_iter().enumerate()
+    {
+        let mut sim = Sim::with_level(Level::load(name).unwrap());
+        let mut jump_left = 0u32;
+        let mut stall_ticks = 0u32;
+        let mut recovery_ticks = 0u32;
+        let mut last_x = sim.ball.pos.x;
+        let mut furthest_x = last_x;
+
+        for tick in 0..9000u32 {
+            if sim.exit_reached {
+                break;
+            }
+
+            let x = sim.ball.pos.x;
+            furthest_x = furthest_x.max(x);
+            if x > last_x + 0.75 {
+                last_x = x;
+                stall_ticks = 0;
+            } else if (x - last_x).abs() < 0.5 && sim.dying == 0 && sim.game_over == 0 {
+                stall_ticks += 1;
+            } else {
+                stall_ticks = stall_ticks.saturating_sub(1);
+            }
+
+            // If the ball has been pushing against the same obstacle for
+            // 1.5 seconds, back away and retry with a jump instead of
+            // wasting the remainder of this simulation at the wall.
+            if stall_ticks >= 90 && recovery_ticks == 0 {
+                recovery_ticks = 28;
+                stall_ticks = 0;
+                jump_left = 0;
+            }
+
+            let switch_ahead = sim.entities.iter().any(|entity| {
+                matches!(&entity.kind, EntityKind::Switch { on: false, .. })
+                    && (entity.pos.x + entity.size.x * 0.5 - x).abs() < 42.0
+                    && (entity.pos.y - sim.ball.pos.y).abs() < 56.0
+            });
+
+            if recovery_ticks == 0 && sim.ball.grounded && !switch_ahead {
+                if *obstacle_aware && needs_platforming_jump(&sim, 1) {
+                    jump_left = jump_left.max(*obstacle_hold);
+                }
+                if *period > 0 && tick % *period < *pulse {
+                    jump_left = jump_left.max(*pulse);
+                }
+            }
+
+            let (left, right, jump) = if recovery_ticks > 0 {
+                let back_up = recovery_ticks > 18;
+                recovery_ticks -= 1;
+                (back_up, !back_up, !back_up)
+            } else {
+                let jump = jump_left > 0;
+                jump_left = jump_left.saturating_sub(1);
+                (false, true, jump)
+            };
+            sim.step(inp(left, right, jump));
+        }
+
+        if furthest_x > best_progress || (furthest_x == best_progress && sim.gems > best_gems) {
+            best_progress = furthest_x;
+            best_attempt = attempt + 1;
+            best_pos = sim.ball.pos;
+            best_gems = sim.gems;
+            best_deaths = sim.deaths;
+        }
+        if sim.exit_reached {
+            return (
+                true,
+                format!(
+                    "{name}: exit reached on attempt {}/{}, tick={}, deaths={}, gems={}/{}",
+                    attempt + 1,
+                    STRATEGIES.len(),
+                    sim.exit_tick.unwrap_or(sim.tick),
+                    sim.deaths,
+                    sim.gems,
+                    sim.gems_total
+                ),
+            );
+        }
+    }
+
+    (
+        false,
+        format!(
+            "{name}: no route after {} strategies; best attempt #{best_attempt}, furthest_x={best_progress:.1}, pos={best_pos:?}, deaths={best_deaths}, gems={best_gems}",
+            STRATEGIES.len()
+        ),
+    )
+}
+
+/// Batch-simulate every continuation chapter with many independent control
+/// strategies. A map passes only when at least one real spawn-to-exit attempt
+/// reaches its exit; failures report the furthest progress and attempt state.
+#[test]
+fn continuation_maps_reach_exit_after_multi_strategy_simulation() {
+    let mut failures = Vec::new();
+    let mut successes = Vec::new();
+    for n in 16..=30 {
+        let name = format!("ch{n:02}");
+        let (reached, report) = run_continuation_attempt_batch(&name);
+        if reached {
+            successes.push(report);
+        } else {
+            failures.push(report);
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "Multi-strategy continuation simulation failures:\\n{}\\nSuccessful maps:\\n{}",
+        failures.join("\\n"),
+        successes.join("\\n")
+    );
+}
+
 /// Simulate two distinct egg approaches using the actual game physics.
 /// Both routes must finish with every gem, the egg, and the bonus life.
 #[test]
