@@ -317,9 +317,11 @@ fn continuation_collectibles_have_reachable_pickup_positions() {
     for n in 16..=30 {
         let name = format!("ch{n:02}");
         let level = Level::load(&name).unwrap();
-        for item in level.objects.iter().filter(|o| {
-            matches!(o.kind.as_str(), "gem" | "egg" | "life")
-        }) {
+        for item in level
+            .objects
+            .iter()
+            .filter(|o| matches!(o.kind.as_str(), "gem" | "egg" | "life"))
+        {
             let centre = item.pos + item.size * 0.5;
             let x = (centre.x / 16.0).floor() as i32;
             let y = (centre.y / 16.0).floor() as i32;
@@ -332,8 +334,7 @@ fn continuation_collectibles_have_reachable_pickup_positions() {
                 (1..=3).any(|dy| {
                     let sx = x + dx;
                     let sy = y + dy;
-                    level.map.is_solid(sx, sy)
-                        && level.map.flags(sx, sy) & unsafe_flags == 0
+                    level.map.is_solid(sx, sy) && level.map.flags(sx, sy) & unsafe_flags == 0
                 })
             });
             assert!(
