@@ -364,8 +364,11 @@ fn run_continuation_route(name: &str, jump_hold: u32) -> Sim {
                 && e.pos.x + e.size.x * 0.5 - x < 84.0
                 && (e.pos.y - sim.ball.pos.y).abs() < 72.0
         });
-        if recovery_ticks == 0 && sim.ball.grounded && jump_remaining == 0
-            && !switch_ahead && needs_platforming_jump(&sim, 1)
+        if recovery_ticks == 0
+            && sim.ball.grounded
+            && jump_remaining == 0
+            && !switch_ahead
+            && needs_platforming_jump(&sim, 1)
         {
             jump_remaining = jump_hold.max(18);
         }
@@ -955,12 +958,18 @@ fn run_spawn_mechanic_route(name: &str) -> (Sim, Vec<bounce_tales::sim::Event>, 
             jump_remaining = 0;
         }
         let target_ahead = sim.entities.iter().any(|e| {
-            let target = matches!(&e.kind, EntityKind::Switch { on: false, .. } | EntityKind::Transformer { .. });
-            target && e.pos.x + e.size.x * 0.5 >= x
+            let target = matches!(
+                &e.kind,
+                EntityKind::Switch { on: false, .. } | EntityKind::Transformer { .. }
+            );
+            target
+                && e.pos.x + e.size.x * 0.5 >= x
                 && e.pos.x + e.size.x * 0.5 - x < 84.0
                 && (e.pos.y - sim.ball.pos.y).abs() < 80.0
         });
-        if recovery_ticks == 0 && sim.ball.grounded && !target_ahead
+        if recovery_ticks == 0
+            && sim.ball.grounded
+            && !target_ahead
             && (tick % 90 < 4 || needs_platforming_jump(&sim, 1))
         {
             jump_remaining = 18;
