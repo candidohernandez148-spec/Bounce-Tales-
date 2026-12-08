@@ -900,6 +900,37 @@ mod tests {
     }
 
     #[test]
+    fn touch_tap_selects_and_activates_a_main_menu_row() {
+        let mut app = App::new();
+        app.go(Screen::Menu { sel: 0 });
+        app.step(
+            InputFrame::NONE,
+            MenuKeys {
+                menu_select: Some(1),
+                confirm: true,
+                ..MenuKeys::NONE
+            },
+        );
+        assert!(matches!(app.screen, Screen::Options { sel: 0, from_pause: false }));
+    }
+
+    #[test]
+    fn touch_tap_selects_and_activates_a_pause_menu_row() {
+        let mut app = App::playing("level01", false).expect("test level loads");
+        app.step(InputFrame::NONE, MenuKeys { back: true, ..MenuKeys::NONE });
+        assert!(matches!(app.screen, Screen::Paused { .. }));
+        app.step(
+            InputFrame::NONE,
+            MenuKeys {
+                menu_select: Some(2),
+                confirm: true,
+                ..MenuKeys::NONE
+            },
+        );
+        assert!(matches!(app.screen, Screen::Options { from_pause: true, .. }));
+    }
+
+    #[test]
     fn menu_cursor_wraps() {
         let mut app = App::new();
         press(&mut app, CONFIRM);
