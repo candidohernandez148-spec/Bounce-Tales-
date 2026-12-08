@@ -58,3 +58,25 @@ CI verifies Rust host checks, Android APK compilation, native ABI packaging,
 manifest metadata, library loading and APK signature validity. Back-button
 delivery, touch behavior, pause/resume, audio interruptions and installation
 still require runtime testing on an Android emulator or physical device.
+
+## Debug build (pre-release testing)
+
+Every Android workflow run also creates an installable Debug APK alongside the
+Release APK. The Debug package uses the separate application ID
+`com.candidohernandez.bouncetales.debug`, so it can be installed next to the
+Release app without replacing it. It is built with Cargo's default development
+profile (debug symbols, no release LTO/stripping) and signed with the generated
+Android debug key. It is for local testing only and must not be distributed as
+a production release.
+
+To install it without a computer:
+
+1. Open the repository's **Actions** tab on GitHub.
+2. Open the latest successful **Android APK** workflow run.
+3. Under **Artifacts**, download `bounce-tales-debug-apk` on the phone.
+4. Extract the downloaded ZIP and install the APK. If Android asks, allow
+   installation from the browser or file manager used to open it.
+
+The Debug and Release apps keep separate application data because they have
+different package IDs. The Debug build is not yet proof that the game runs on a
+physical device; runtime testing on the target Samsung phone is still required.
