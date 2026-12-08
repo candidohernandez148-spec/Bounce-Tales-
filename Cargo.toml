@@ -70,4 +70,3 @@ opengles_version_minor = 0
 
 [package.metadata.android.activity_attributes]
 "android:screenOrientation" = "portrait"
-"android:configChanges" = "orientation|screenSize|keyboardHidden"
