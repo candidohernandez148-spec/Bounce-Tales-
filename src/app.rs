@@ -916,7 +916,7 @@ mod tests {
 
     #[test]
     fn touch_tap_selects_and_activates_a_pause_menu_row() {
-        let mut app = App::playing("level01", false).expect("test level loads");
+        let mut app = App::playing("flat", false).expect("test level loads");
         app.step(InputFrame::NONE, MenuKeys { back: true, ..MenuKeys::NONE });
         assert!(matches!(app.screen, Screen::Paused { .. }));
         app.step(
