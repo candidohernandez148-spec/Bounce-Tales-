@@ -1,40 +1,44 @@
 # Android build
 
-Bounce Tales uses the existing Rust + Macroquad game runtime for Android.
-The Android build is packaged with `cargo-quad-apk`; no desktop window or
-keyboard is required on a phone.
+Bounce Tales runs its existing Rust + Macroquad game runtime on Android.
+The APK is packaged with the Rust-2024-compatible `cargo-quad-apk` fork.
 
 ## Requirements
 
-- Docker (recommended build environment), or the Android SDK/NDK and
-  `cargo-quad-apk` installed locally.
-- Android ARM64 device (ARMv7 is also included in the build targets).
-- Android 8.0 (API 26) or newer.
+- Rust 1.95.0 (the compatible Cargo API version used by the packaging tool).
+- Android SDK Platform 35 and Build Tools 35.0.0.
+- Android NDK 28.2.13676358.
+- JDK 17 and `zip`.
+- Rust targets `aarch64-linux-android` and `armv7-linux-androideabi`.
 
-## Build an APK
+## Build an APK locally
 
-From the repository root:
+Install the Android SDK/NDK, then set the environment:
 
 ```sh
-docker run --rm -v "$PWD:/root/src" -w /root/src \
-  notfl3/cargo-apk cargo quad-apk build --release --bin bounce_tales
+export ANDROID_HOME="$HOME/Android/Sdk"
+export NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
+rustup toolchain install 1.95.0
+rustup target add --toolchain 1.95.0 aarch64-linux-android armv7-linux-androideabi
+cargo +1.95.0 install --git https://github.com/hoklims/cargo-quad-apk --locked
+cargo +1.95.0 quad-apk build --release --bin bounce_tales
 ```
 
 The APK is written under `target/android-artifacts/release/apk/`.
-GitHub Actions also builds it on pushes to `main` and exposes it as the
-`bounce-tales-android-apk` workflow artifact.
+GitHub Actions builds the same targets and uploads the artifact as
+`bounce-tales-android-apk`.
 
 ## Touch controls
 
 During a level, hold the left and right circles to roll and hold JUMP to jump.
-Tap the upper-left corner to pause/back. The original keyboard controls remain
-available on desktop.
+Tap the upper-right pause control to pause/back. Desktop keyboard controls
+remain available.
 
 ## Kotlin integration status
 
-The current Android milestone runs the Macroquad native activity directly,
-which is the supported path for its render loop. Kotlin platform services
-(lifecycle-aware settings, Android back handling, haptics and future native
-menus) will be introduced as a separate bridge after the first APK is
-validated on physical devices. The game simulation, levels and rendering stay
-in Rust/Macroquad.
+This milestone uses Macroquad's NativeActivity-based Android runtime so its
+OpenGL render loop and input lifecycle remain owned by miniquad. A Kotlin
+activity/bridge has not yet been added: it must preserve that native activity
+contract rather than replacing the game entry point with a regular Activity.
+The Kotlin layer will be added after the APK build is reproducible, then
+validated together with pause/resume and back handling on an Android device.
