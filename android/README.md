@@ -5,20 +5,30 @@ Android's system Back action to the Escape key already handled by the Rust game.
 
 ## Build
 
-The Android workflow first builds
-`android/bridge/build/libs/android-bridge-all.jar` with Gradle/Kotlin, then
-passes that JAR to `cargo-quad-apk` through the root `quad.toml`:
+The Android workflow builds the Kotlin bridge and packages it through
+`quad.toml`. It compiles ARM64 and ARMv7 native libraries and signs the APK
+with a persistent release keystore.
 
-- `comptime_jar_files` makes the bridge visible to javac when compiling
-  Macroquad's generated `MainActivity`.
-- `runtime_jar_files` includes the Kotlin bridge and Kotlin standard library
-  in the APK's DEX output.
-- `android/main_activity.inject` overrides `MainActivity.onBackPressed()`
-  and calls the Kotlin bridge.
+Configure these GitHub Actions repository secrets before running the Android
+workflow:
 
-The bridge dispatches Android Escape key-down/key-up events through the
-Activity. Macroquad's focused `QuadSurface` receives them through its regular
-key listener, and Rust's existing `MenuKeys.back` logic handles pause/resume.
+- `ANDROID_KEYSTORE_BASE64`: base64-encoded JKS/PKCS12 keystore file
+- `ANDROID_KEYSTORE_PASSWORD`: keystore password
+- `ANDROID_KEY_ALIAS`: signing key alias
+- `ANDROID_KEY_PASSWORD`: private-key password
+
+Create the keystore locally and store it securely. Never commit the keystore or
+its passwords to the repository. Keep a secure backup: every update must use
+the same signing key or Android will reject it as an incompatible update.
+The workflow intentionally fails instead of publishing an APK signed with a
+new ephemeral debug key when these secrets are missing.
+
+## Touch controls
+
+Gameplay has on-screen movement and jump controls. Android taps also select
+the visible row in the title, pause, game-over, reset-confirmation and options
+menus. On the world map, tapping a visible node moves the selection to it;
+tap the selected node again to enter it. The top-right corner remains Back.
 
 ## Lifecycle
 
@@ -29,6 +39,7 @@ paused the Activity.
 
 ## Verification boundary
 
-CI verifies that the Kotlin bridge compiles, that javac can resolve it, and
-that D8 packages it into the APK. Back-button delivery and pause/resume still
-require runtime testing on an Android emulator or physical device.
+CI verifies compilation, APK packaging, signing and APK signature validity.
+Back-button delivery, touch behavior, pause/resume, audio interruptions,
+installation and update still require runtime testing on an Android emulator
+or physical device.
