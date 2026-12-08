@@ -314,7 +314,9 @@ fn run_continuation_route(name: &str, jump_hold: u32) -> Sim {
         .entities
         .iter()
         .find_map(|e| match &e.kind {
-            EntityKind::Pickup { item: Item::Egg, .. } => Some(e.pos.x + e.size.x * 0.5),
+            EntityKind::Pickup {
+                item: Item::Egg, ..
+            } => Some(e.pos.x + e.size.x * 0.5),
             _ => None,
         })
         .expect("every continuation map has an egg");
@@ -324,11 +326,7 @@ fn run_continuation_route(name: &str, jump_hold: u32) -> Sim {
         if sim.exit_reached {
             break;
         }
-        if jump_hold > 0
-            && !jump_started
-            && sim.ball.grounded
-            && sim.ball.pos.x >= egg_x - 20.0
-        {
+        if jump_hold > 0 && !jump_started && sim.ball.grounded && sim.ball.pos.x >= egg_x - 20.0 {
             jump_started = true;
             jump_remaining = jump_hold;
         }
