@@ -277,7 +277,9 @@ async fn main() {
             }
         }
     }
-    app.progress.unlock_all = opts.unlock_all;
+    // Every Android debug build exposes the full campaign and bonus maps for testing.
+    // `unlock_all` is skipped by serialization, so this never unlocks the release save.
+    app.progress.unlock_all = opts.unlock_all || cfg!(all(target_os = "android", debug_assertions));
     if opts.mute {
         app.settings.volume.muted = true;
     }
