@@ -966,10 +966,11 @@ fn run_spawn_mechanic_route(name: &str) -> (Sim, Vec<bounce_tales::sim::Event>, 
             jump_remaining = 0;
         }
         let target_jump = needs_target_jump(&sim, 56.0);
-        if recovery_ticks == 0 && sim.ball.grounded {
-            if target_jump || (!target_jump && (tick % 90 < 4 || needs_platforming_jump(&sim, 1))) {
-                jump_remaining = 18;
-            }
+        if recovery_ticks == 0
+            && sim.ball.grounded
+            && (target_jump || tick % 90 < 4 || needs_platforming_jump(&sim, 1))
+        {
+            jump_remaining = 18;
         }
         let (left, right, jump) = if recovery_ticks > 0 {
             let back_up = recovery_ticks > 30;
