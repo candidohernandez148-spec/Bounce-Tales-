@@ -253,7 +253,9 @@ fn ch15_egg_from_the_wheel_top() {
 #[test]
 fn chapters_have_one_egg_and_gems() {
     for n in 1..=30 {
-        if n == 15 { continue; }
+        if n == 15 {
+            continue;
+        }
         let name = format!("ch{n:02}");
         let sim = Sim::with_level(Level::load(&name).unwrap());
         assert_eq!(sim.eggs_total, 1, "{name}");
@@ -306,7 +308,6 @@ fn pars_are_reachable() {
     }
 }
 
-
 /// Continuation chapters are embedded, loadable, and stable under a long simulation run.
 #[test]
 fn continuation_chapters_load_and_run() {
@@ -318,7 +319,19 @@ fn continuation_chapters_load_and_run() {
         assert!(sim.gems_total >= 15, "{name} gems");
         for tick in 0..3000 {
             let jump = tick % 45 < 18;
-            let input = if tick % 180 < 90 { InputFrame { left: false, right: true, jump } } else { InputFrame { left: true, right: false, jump } };
+            let input = if tick % 180 < 90 {
+                InputFrame {
+                    left: false,
+                    right: true,
+                    jump,
+                }
+            } else {
+                InputFrame {
+                    left: true,
+                    right: false,
+                    jump,
+                }
+            };
             sim.step(input);
         }
     }
