@@ -445,10 +445,10 @@ fn run_continuation_attempt_batch(name: &str) -> (bool, String) {
             });
 
             if recovery_ticks == 0 && sim.ball.grounded && !switch_ahead {
-                if *obstacle_aware && needs_platforming_jump(&sim, 1) {
-                    jump_left = jump_left.max(*obstacle_hold);
+                if obstacle_aware && needs_platforming_jump(&sim, 1) {
+                    jump_left = jump_left.max(obstacle_hold);
                 }
-                if *period > 0 && tick % *period < *pulse {
+                if period > 0 && tick % *period < pulse {
                     jump_left = jump_left.max(*pulse);
                 }
             }
