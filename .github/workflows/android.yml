@@ -41,6 +41,40 @@ jobs:
         run: cargo +1.95.0 install --git https://github.com/hoklims/cargo-quad-apk --locked cargo-quad-apk
       - name: Build unsigned APK
         run: cargo +1.95.0 quad-apk build --release --nosign --bin bounce_tales
+      - name: Verify Android native library and Java loader names
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          APK="$(find target/android-artifacts/release/apk -type f -name '*.apk' -print -quit)"
+          test -n "$APK" || { echo "::error::No APK was produced."; exit 1; }
+
+          echo "Native libraries packaged in $APK:"
+          unzip -Z1 "$APK" | grep -E '^lib/[^/]+/[^/]+\.so$' | sort
+
+          for abi in arm64-v8a armeabi-v7a; do
+            expected="lib/$abi/libbounce_tales.so"
+            if ! unzip -Z1 "$APK" | grep -Fxq "$expected"; then
+              echo "::error::Expected native library $expected is missing from the APK."
+              exit 1
+            fi
+          done
+
+          ACTIVITY="$(find target/android-artifacts -type f -name MainActivity.java -print -quit)"
+          test -n "$ACTIVITY" || { echo "::error::Generated MainActivity.java was not found."; exit 1; }
+
+          echo "Checking native loader in $ACTIVITY"
+          grep -Fq 'System.loadLibrary("bounce_tales")' "$ACTIVITY" || {
+            echo "::error::MainActivity does not load bounce_tales; expected System.loadLibrary(\"bounce_tales\")."
+            exit 1
+          }
+
+          if grep -Fq 'System.loadLibrary("game")' "$ACTIVITY"; then
+            echo "::error::Stale System.loadLibrary(\"game\") call detected."
+            exit 1
+          fi
+
+          echo "Verified: both Android ABIs contain libbounce_tales.so and MainActivity loads bounce_tales."
       - name: Sign APK with persistent release key
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
