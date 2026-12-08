@@ -444,15 +444,54 @@ fn run_continuation_attempt_batch(name: &str) -> (bool, String) {
         (0, 0, 20, true),
     ];
 
+    // Sample a deterministic slice of a 100-billion-seed strategy space.
+    // Each seed combines jump cadence, pulse length, obstacle response and
+    // independently varied movement/recovery timing.
+    let mut strategies = STRATEGIES.to_vec();
+    let map_seed = name.bytes().fold(0_u64, |acc, byte| {
+        acc.wrapping_mul(131).wrapping_add(byte as u64)
+    });
+    for sample in 0..96_u64 {
+        let seed = (sample * 1_000_000_007_u64 + map_seed) % 100_000_000_000_u64;
+        let mut state = seed ^ 0x9E37_79B9_7F4A_7C15;
+        let mut next = || {
+            state = state.wrapping_add(0x9E37_79B9_7F4A_7C15);
+            let mut value = state;
+            value = (value ^ (value >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+            value = (value ^ (value >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+            value ^ (value >> 31)
+        };
+        let periods = [0, 18, 24, 30, 36, 42, 48, 54, 60, 72, 84, 96, 108, 120, 144];
+        let pulses = [1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20];
+        let holds = [6, 8, 10, 12, 14, 16, 18, 20, 22, 24];
+        strategies.push((
+            periods[next() as usize % periods.len()],
+            pulses[next() as usize % pulses.len()],
+            holds[next() as usize % holds.len()],
+            next() % 5 != 0,
+        ));
+    }
+
     let mut best_progress = f32::MIN;
     let mut best_attempt = 0usize;
     let mut best_pos = vec2(0.0, 0.0);
     let mut best_gems = 0;
     let mut best_deaths = 0;
     for (attempt, (period, pulse, obstacle_hold, obstacle_aware)) in
-        STRATEGIES.into_iter().enumerate()
+        strategies.into_iter().enumerate()
     {
         let mut sim = Sim::with_level(Level::load(name).unwrap());
+        let map_seed = name.bytes().fold(0_u64, |acc, byte| {
+            acc.wrapping_mul(131).wrapping_add(byte as u64)
+        });
+        let mut rng = (attempt as u64 + 1)
+            .wrapping_mul(1_000_000_007)
+            .wrapping_add(map_seed)
+            % 100_000_000_000;
+        let reverse_chance = 140 + (attempt as u32 % 420);
+        let wait_chance = 180 + (attempt as u32 % 500);
+        let mut reverse_left = 0_u32;
+        let mut wait_left = 0_u32;
         let mut jump_left = 0u32;
         let mut stall_ticks = 0u32;
         let mut recovery_ticks = 0u32;
@@ -478,10 +517,25 @@ fn run_continuation_attempt_batch(name: &str) -> (bool, String) {
             // If the ball has been pushing against the same obstacle for
             // 1.5 seconds, back away and retry with a jump instead of
             // wasting the remainder of this simulation at the wall.
-            if stall_ticks >= 90 && recovery_ticks == 0 {
-                recovery_ticks = 72;
+            if stall_ticks >= 70 + (attempt as u32 % 55) && recovery_ticks == 0 {
+                recovery_ticks = 48 + (attempt as u32 % 49);
                 stall_ticks = 0;
                 jump_left = 0;
+            }
+
+            // SplitMix64 makes each action stream deterministic and unique.
+            rng = rng.wrapping_add(0x9E37_79B9_7F4A_7C15);
+            let mut noise = rng;
+            noise = (noise ^ (noise >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+            noise = (noise ^ (noise >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+            noise ^= noise >> 31;
+            if attempt % 3 == 0 && reverse_left == 0 && noise % reverse_chance as u64 == 0 {
+                reverse_left = 5 + (noise as u32 % 18);
+            }
+            if attempt % 4 == 0 && wait_left == 0
+                && noise.rotate_left(17) % wait_chance as u64 == 0
+            {
+                wait_left = 3 + ((noise >> 8) as u32 % 15);
             }
 
             let target_jump = needs_target_jump(&sim, 56.0);
@@ -502,6 +556,14 @@ fn run_continuation_attempt_batch(name: &str) -> (bool, String) {
                 let back_up = recovery_ticks > 30;
                 recovery_ticks -= 1;
                 (back_up, !back_up, !back_up)
+            } else if reverse_left > 0 {
+                reverse_left -= 1;
+                let jump = jump_left > 0;
+                jump_left = jump_left.saturating_sub(1);
+                (true, false, jump)
+            } else if wait_left > 0 {
+                wait_left -= 1;
+                (false, false, false)
             } else {
                 let jump = jump_left > 0;
                 jump_left = jump_left.saturating_sub(1);
