@@ -15,4 +15,5 @@ public boolean onKeyDown(int keyCode, KeyEvent event) {
 
 //% MAIN_ACTIVITY_ON_CREATE
 AndroidBackBridge.registerBackCallback(this);
+AndroidBackBridge.installDiagnostics(this);
 //% END
