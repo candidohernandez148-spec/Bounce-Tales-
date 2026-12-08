@@ -252,10 +252,14 @@ fn ch15_egg_from_the_wheel_top() {
 /// Every chapter has exactly one secret egg and a fair number of gems.
 #[test]
 fn chapters_have_one_egg_and_gems() {
-    for name in [
-        "ch01", "ch02", "ch03", "ch04", "ch05", "ch06", "ch07", "ch08", "ch09", "ch10", "ch11",
-        "ch12", "ch13", "ch14", "ch15",
-    ] {
+    for n in 1..=30 {
+        if n == 15 { continue; }
+        let name = format!("ch{n:02}");
+        let sim = Sim::with_level(Level::load(&name).unwrap());
+        assert_eq!(sim.eggs_total, 1, "{name}");
+        assert!(sim.gems_total >= 15, "{name}: {}", sim.gems_total);
+    }
+    for name in ["ch15"] {
         let sim = Sim::with_level(Level::load(name).unwrap());
         assert_eq!(sim.eggs_total, 1, "{name}");
         assert!(sim.gems_total >= 15, "{name}: {}", sim.gems_total);
@@ -299,5 +303,23 @@ fn pars_are_reachable() {
             par <= route * 3.0,
             "{name}: par {par} s is too generous for a {route:.0} s route"
         );
+    }
+}
+
+
+/// Continuation chapters are embedded, loadable, and stable under a long simulation run.
+#[test]
+fn continuation_chapters_load_and_run() {
+    for n in 16..=30 {
+        let name = format!("ch{n:02}");
+        let mut sim = Sim::with_level(Level::load(&name).unwrap());
+        assert!(!sim.level.title.is_empty(), "{name} title");
+        assert_eq!(sim.eggs_total, 1, "{name} egg");
+        assert!(sim.gems_total >= 15, "{name} gems");
+        for tick in 0..3000 {
+            let jump = tick % 45 < 18;
+            let input = if tick % 180 < 90 { InputFrame { left: false, right: true, jump } } else { InputFrame { left: true, right: false, jump } };
+            sim.step(input);
+        }
     }
 }

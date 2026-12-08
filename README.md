@@ -20,7 +20,7 @@ Cada push a `main` ejecuta la compilación Android. El flujo comprueba que el AP
 
 ## Características del juego
 
-- 14 capítulos y un capítulo adicional, con huevos ocultos, gemas y puntos de control.
+- 29 capítulos de campaña (14 originales y 15 nuevos) y el capítulo de bonus original, con huevos ocultos, gemas y puntos de control.
 - Tres formas: pelota, piedra y globo.
 - Interruptores, puertas, plataformas móviles, resortes, cañones, ventiladores y obstáculos.
 - Enemigos que liberar, máquinas hipnóticas y jefe final Hypno Cube.
