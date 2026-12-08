@@ -118,10 +118,12 @@ jobs:
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
           APK="$(find target/android-artifacts/release/apk -type f -name '*.apk' -print -quit)"
           test -n "$APK"
-          apksigner sign --ks "$KEYSTORE" --ks-key-alias "$ANDROID_KEY_ALIAS" \
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          test -x "$APKSIGNER" || { echo "::error::Android apksigner was not found at $APKSIGNER."; exit 1; }
+          "$APKSIGNER" sign --ks "$KEYSTORE" --ks-key-alias "$ANDROID_KEY_ALIAS" \
             --ks-pass "pass:$ANDROID_KEYSTORE_PASSWORD" \
             --key-pass "pass:$ANDROID_KEY_PASSWORD" "$APK"
-          apksigner verify --verbose "$APK"
+          "$APKSIGNER" verify --verbose "$APK"
           rm -f "$KEYSTORE"
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
