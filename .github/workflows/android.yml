@@ -84,7 +84,15 @@ jobs:
             echo "::error::Unexpected Android application label."
             exit 1
           }
-          echo "Verified Android package name, SDK levels and application label."
+          grep -Fq "versionCode='2' versionName='1.0.1-rc1'" <<< "$BADGING" || {
+            echo "::error::Unexpected Android application version."
+            exit 1
+          }
+          grep -Fq "application-icon-" <<< "$BADGING" || {
+            echo "::error::Android launcher icon is missing from the APK."
+            exit 1
+          }
+          echo "Verified Android package name, version, SDK levels, label and launcher icon."
       - name: Sign APK with persistent release key
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
