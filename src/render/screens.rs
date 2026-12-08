@@ -484,7 +484,14 @@ impl Renderer {
                 WHITE,
             );
         }
-        font::draw_centred(f, "TOCA PARA CONTINUAR", VIEW_W / 2.0, y + h - 16.0, 1.0, GOLD);
+        font::draw_centred(
+            f,
+            "TOCA PARA CONTINUAR",
+            VIEW_W / 2.0,
+            y + h - 16.0,
+            1.0,
+            GOLD,
+        );
     }
 }
 
