@@ -1338,7 +1338,9 @@ mod tests {
         let app = App::new();
         assert_eq!(app.levels.len(), CAMPAIGN.len() + game::BONUS.len());
         let last_campaign = &app.levels[CAMPAIGN.len() - 1];
-        assert_eq!(last_campaign.music, "boss");
+        assert_eq!(last_campaign.title, "The Last Horizon");
+        assert_eq!(last_campaign.music, "title");
+        assert_eq!(CAMPAIGN.len(), 29);
         assert!(!last_campaign.bonus);
         assert!(app.levels[CAMPAIGN.len()..].iter().all(|l| l.bonus));
     }
