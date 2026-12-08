@@ -360,7 +360,10 @@ fn continuation_maps_have_a_safe_finish_route() {
     for n in 16..=30 {
         let name = format!("ch{n:02}");
         let sim = run_continuation_route(&name, 6);
-        assert!(sim.exit_reached, "{name}: jump-assisted route did not reach exit");
+        assert!(
+            sim.exit_reached,
+            "{name}: jump-assisted route did not reach exit"
+        );
         assert_eq!(sim.deaths, 0, "{name}: jump-assisted route died");
         assert_eq!(sim.gems, sim.gems_total, "{name}: missed route gems");
     }
@@ -424,8 +427,12 @@ fn continuation_maps_are_distinct_and_key_mechanics_are_present() {
         let mut gaps = 0;
         let mut hazards = 0;
         for x in 1..level.map.width as i32 - 1 {
-            if !level.map.is_solid(x, 19) { gaps += 1; }
-            if level.map.flags(x, 18) & bounce_tales::sim::map::flags::SPIKE != 0 { hazards += 1; }
+            if !level.map.is_solid(x, 19) {
+                gaps += 1;
+            }
+            if level.map.flags(x, 18) & bounce_tales::sim::map::flags::SPIKE != 0 {
+                hazards += 1;
+            }
         }
         assert!(gaps >= 6, "{name}: needs several real floor gaps");
         assert!(hazards >= 1, "{name}: needs at least one spike section");
