@@ -46,6 +46,41 @@ jobs:
       - name: Install Rust 2024-compatible cargo-quad-apk
         if: steps.cache-cargo-quad-apk.outputs.cache-hit != 'true'
         run: cargo +1.95.0 install --git https://github.com/hoklims/cargo-quad-apk --locked cargo-quad-apk
+      - name: Build installable Debug APK (separate package)
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp Cargo.toml "$RUNNER_TEMP/Cargo.toml.release"
+          restore_manifest() { cp "$RUNNER_TEMP/Cargo.toml.release" Cargo.toml; }
+          trap restore_manifest EXIT
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("Cargo.toml")
+          text = path.read_text()
+          old = 'package_name = "com.candidohernandez.bouncetales"'
+          new = 'package_name = "com.candidohernandez.bouncetales.debug"'
+          if text.count(old) != 1:
+              raise SystemExit("Expected exactly one Android package_name entry")
+          path.write_text(text.replace(old, new))
+          PY
+          cargo +1.95.0 quad-apk build --bin bounce_tales
+          restore_manifest
+          trap - EXIT
+          DEBUG_APK="$(find target/android-artifacts/debug/apk -type f -name '*.apk' -print -quit)"
+          test -n "$DEBUG_APK" || { echo "::error::Debug APK was not produced."; exit 1; }
+          BADGING="$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$DEBUG_APK")"
+          grep -Fq "package: name='com.candidohernandez.bouncetales.debug'" <<< "$BADGING" || {
+            echo "::error::Debug APK does not have the separate .debug application ID."
+            exit 1
+          }
+          echo "Verified separate installable Debug APK: $DEBUG_APK"
+      - name: Upload installable Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: bounce-tales-debug-apk
+          path: target/android-artifacts/debug/apk/**/*.apk
+          if-no-files-found: error
+          retention-days: 14
       - name: Build unsigned APK
         run: cargo +1.95.0 quad-apk build --release --nosign --bin bounce_tales
       - name: Verify APK native libraries and Java loader
