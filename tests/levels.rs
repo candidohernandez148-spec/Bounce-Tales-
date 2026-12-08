@@ -808,7 +808,7 @@ fn continuation_stone_and_balloon_forms_are_reached_from_spawn() {
             events
                 .iter()
                 .any(|event| matches!(event, Event::Transformed { form: got, .. } if *got == form)),
-            "ch28: {form:?} form was not reached from spawn"
+            "ch28: {form:?} form was not reached from spawn; events={events:?}"
         );
     }
 }
