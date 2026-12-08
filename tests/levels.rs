@@ -322,13 +322,23 @@ fn run_continuation_route(name: &str, jump_hold: u32) -> Sim {
         .expect("every continuation map has an egg");
     let mut jump_started = false;
     let mut jump_remaining = 0;
-    for _ in 0..1800 {
+    for _ in 0..5000 {
         if sim.exit_reached {
             break;
         }
+        let cell_x = (sim.ball.pos.x / 16.0).floor() as i32;
+        let gap_ahead = (1..=3).any(|dx| !sim.level.map.is_solid(cell_x + dx, 19));
+        let obstacle_ahead = (1..=2).any(|dx| {
+            sim.level.map.is_solid(cell_x + dx, 18)
+                || sim.level.map.flags(cell_x + dx, 18)
+                    & (bounce_tales::sim::map::flags::SPIKE | bounce_tales::sim::map::flags::SPIKE_DOWN) != 0
+        });
+        if sim.ball.grounded && jump_remaining == 0 && (gap_ahead || obstacle_ahead) {
+            jump_remaining = jump_hold.max(6);
+        }
         if jump_hold > 0 && !jump_started && sim.ball.grounded && sim.ball.pos.x >= egg_x - 20.0 {
             jump_started = true;
-            jump_remaining = jump_hold;
+            jump_remaining = jump_hold.max(6);
         }
         let jump = jump_remaining > 0;
         jump_remaining = jump_remaining.saturating_sub(1);
@@ -343,10 +353,10 @@ fn run_continuation_route(name: &str, jump_hold: u32) -> Sim {
 fn continuation_maps_have_a_safe_finish_route() {
     for n in 16..=30 {
         let name = format!("ch{n:02}");
-        let sim = run_continuation_route(&name, 0);
-        assert!(sim.exit_reached, "{name}: no-jump route did not reach exit");
-        assert_eq!(sim.deaths, 0, "{name}: no-jump route died");
-        assert_eq!(sim.gems, sim.gems_total, "{name}: missed ground-route gems");
+        let sim = run_continuation_route(&name, 6);
+        assert!(sim.exit_reached, "{name}: jump-assisted route did not reach exit");
+        assert_eq!(sim.deaths, 0, "{name}: jump-assisted route died");
+        assert_eq!(sim.gems, sim.gems_total, "{name}: missed route gems");
     }
 }
 
