@@ -478,6 +478,7 @@ fn run_continuation_attempt_batch(name: &str) -> (bool, String) {
         ));
     }
 
+    let strategy_count = strategies.len();
     let mut best_progress = f32::MIN;
     let mut best_attempt = 0usize;
     let mut best_pos = vec2(0.0, 0.0);
@@ -502,6 +503,7 @@ fn run_continuation_attempt_batch(name: &str) -> (bool, String) {
         let mut adaptive_hold = obstacle_hold.max(6);
         let mut adaptive_period = period;
         let mut observed_deaths = 0_u32;
+        let mut pending_death_x = None;
         let mut stall_ticks = 0u32;
         let mut recovery_ticks = 0u32;
         let mut last_x = sim.ball.pos.x;
@@ -516,14 +518,21 @@ fn run_continuation_attempt_batch(name: &str) -> (bool, String) {
             // mutate the next control pattern using the last failure location.
             if sim.deaths > observed_deaths {
                 observed_deaths = sim.deaths;
-                if sim.dying == 0 && sim.game_over == 0 {
-                    let death_x = sim.events.iter().find_map(|event| match event {
-                        bounce_tales::sim::Event::Died { pos, .. } => Some(pos.x),
-                        _ => None,
-                    }).unwrap_or(sim.ball.pos.x);
-                    adaptive_hold = [6, 10, 14, 18, 22][(observed_deaths as usize + (death_x as usize / 32)) % 5];
-                    adaptive_period = [0, 24, 36, 48, 60, 72, 96][(observed_deaths as usize + (death_x as usize / 64)) % 7];
+                pending_death_x = sim.events.iter().find_map(|event| match event {
+                    bounce_tales::sim::Event::Died { pos, .. } => Some(pos.x),
+                    _ => None,
+                }).or(Some(sim.ball.pos.x));
+            }
+            if sim.dying == 0 && sim.game_over == 0 {
+                if let Some(death_x) = pending_death_x.take() {
+                    // Change the next attempt based on where the previous one
+                    // failed: alternate jump height and cadence near that zone.
+                    adaptive_hold = [6, 10, 14, 18, 22]
+                        [(observed_deaths as usize + death_x as usize / 32) % 5];
+                    adaptive_period = [0, 24, 36, 48, 60, 72, 96]
+                        [(observed_deaths as usize + death_x as usize / 64) % 7];
                     jump_left = 0;
+                    stall_ticks = 0;
                 }
             }
             let x = sim.ball.pos.x;
@@ -607,7 +616,7 @@ fn run_continuation_attempt_batch(name: &str) -> (bool, String) {
                 format!(
                     "{name}: exit reached on attempt {}/{}, tick={}, deaths={}, gems={}/{}",
                     attempt + 1,
-                    STRATEGIES.len(),
+                    strategy_count,
                     sim.exit_tick.unwrap_or(sim.tick),
                     sim.deaths,
                     sim.gems,
@@ -621,7 +630,7 @@ fn run_continuation_attempt_batch(name: &str) -> (bool, String) {
         false,
         format!(
             "{name}: no route after {} strategies; best attempt #{best_attempt}, furthest_x={best_progress:.1}, pos={best_pos:?}, deaths={best_deaths}, gems={best_gems}",
-            20 + 256
+            strategy_count
         ),
     )
 }
