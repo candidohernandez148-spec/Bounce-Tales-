@@ -457,7 +457,7 @@ fn run_continuation_attempt_batch(name: &str) -> (bool, String) {
     let map_seed = name.bytes().fold(0_u64, |acc, byte| {
         acc.wrapping_mul(131).wrapping_add(byte as u64)
     });
-    for sample in 0..96_u64 {
+    for sample in 0..256_u64 {
         let seed = (sample * 1_000_000_007_u64 + map_seed) % 100_000_000_000_u64;
         let mut state = seed ^ 0x9E37_79B9_7F4A_7C15;
         let mut next = || {
@@ -499,6 +499,9 @@ fn run_continuation_attempt_batch(name: &str) -> (bool, String) {
         let mut reverse_left = 0_u32;
         let mut wait_left = 0_u32;
         let mut jump_left = 0u32;
+        let mut adaptive_hold = obstacle_hold.max(6);
+        let mut adaptive_period = period;
+        let mut observed_deaths = 0_u32;
         let mut stall_ticks = 0u32;
         let mut recovery_ticks = 0u32;
         let mut last_x = sim.ball.pos.x;
@@ -509,6 +512,20 @@ fn run_continuation_attempt_batch(name: &str) -> (bool, String) {
                 break;
             }
 
+            // A death is feedback, not a failed simulation: after respawn,
+            // mutate the next control pattern using the last failure location.
+            if sim.deaths > observed_deaths {
+                observed_deaths = sim.deaths;
+                if sim.dying == 0 && sim.game_over == 0 {
+                    let death_x = sim.events.iter().find_map(|event| match event {
+                        bounce_tales::sim::Event::Died { pos, .. } => Some(pos.x),
+                        _ => None,
+                    }).unwrap_or(sim.ball.pos.x);
+                    adaptive_hold = [6, 10, 14, 18, 22][(observed_deaths as usize + (death_x as usize / 32)) % 5];
+                    adaptive_period = [0, 24, 36, 48, 60, 72, 96][(observed_deaths as usize + (death_x as usize / 64)) % 7];
+                    jump_left = 0;
+                }
+            }
             let x = sim.ball.pos.x;
             furthest_x = furthest_x.max(x);
             if x > last_x + 0.75 {
@@ -549,9 +566,9 @@ fn run_continuation_attempt_batch(name: &str) -> (bool, String) {
                     jump_left = jump_left.max(hold);
                 } else {
                     if obstacle_aware && needs_platforming_jump(&sim, 1) {
-                        jump_left = jump_left.max(obstacle_hold);
+                        jump_left = jump_left.max(adaptive_hold);
                     }
-                    if period > 0 && tick % period < pulse {
+                    if adaptive_period > 0 && tick % adaptive_period < pulse {
                         jump_left = jump_left.max(pulse);
                     }
                 }
@@ -604,7 +621,7 @@ fn run_continuation_attempt_batch(name: &str) -> (bool, String) {
         false,
         format!(
             "{name}: no route after {} strategies; best attempt #{best_attempt}, furthest_x={best_progress:.1}, pos={best_pos:?}, deaths={best_deaths}, gems={best_gems}",
-            STRATEGIES.len()
+            20 + 256
         ),
     )
 }
