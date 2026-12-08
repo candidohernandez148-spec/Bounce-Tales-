@@ -122,6 +122,7 @@ impl Renderer {
             draw_circle_lines(220.0, 18.0, 13.0, 1.5, WHITE);
             font::draw_centred(self.font(), "X", 220.0, 14.0, 1.0, WHITE);
         }
+        #[cfg(target_os = "android")]
         if matches!(
             app.screen,
             Screen::Menu { .. }
