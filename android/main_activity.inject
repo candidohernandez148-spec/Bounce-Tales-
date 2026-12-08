@@ -21,6 +21,21 @@ public void finishGame() {
             if (!isFinishing()) {
                 finishAndRemoveTask();
             }
+
+            // Miniquad's native event loop is not restartable in the same
+            // Android process after order_quit(). finishAndRemoveTask()
+            // removes the task, but Android may keep the now-empty process
+            // cached. End this process after Activity teardown so the next
+            // launcher start always creates a fresh native runtime.
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        android.os.Process.killProcess(android.os.Process.myPid());
+                    }
+                },
+                500
+            );
         }
     });
 }
