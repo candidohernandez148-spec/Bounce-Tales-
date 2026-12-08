@@ -279,14 +279,6 @@ async fn main() {
 
     loop {
         if app.quit {
-            // On Android, returning from Macroquad's async main only ends
-            // the game future; the Activity/render thread can remain alive
-            // and show a black surface. Exit the app process after the QUIT
-            // fade has completed so Android closes the game completely.
-            #[cfg(target_os = "android")]
-            std::process::exit(0);
-
-            #[cfg(not(target_os = "android"))]
             break;
         }
         if is_quit_requested() {
@@ -458,6 +450,14 @@ async fn main() {
             }
             std::process::exit(1);
         }
+    }
+
+    // Ask Miniquad to close its native Android window/activity through its
+    // supported shutdown path. Do not call process::exit here: that bypasses
+    // Activity.onDestroy and leaves the diagnostic session marker behind.
+    #[cfg(target_os = "android")]
+    if app.quit {
+        macroquad::window::miniquad::window::order_quit();
     }
 }
 
