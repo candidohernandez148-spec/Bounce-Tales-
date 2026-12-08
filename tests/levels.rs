@@ -3,7 +3,7 @@
 
 use bounce_tales::level::Level;
 use bounce_tales::sim::enemies::EnemyKind;
-use bounce_tales::sim::{EntityKind, InputFrame, Sim};
+use bounce_tales::sim::{EntityKind, InputFrame, Item, Sim};
 use macroquad::math::vec2;
 
 fn inp(left: bool, right: bool, jump: bool) -> InputFrame {
@@ -306,42 +306,65 @@ fn pars_are_reachable() {
     }
 }
 
-/// Every continuation collectible is clear of collision and close to a
-/// safe standing surface, so it can be collected using the normal movement
-/// rules rather than being stranded in unreachable mid-air space.
-#[test]
-fn continuation_collectibles_have_reachable_pickup_positions() {
-    use bounce_tales::sim::map::flags;
+/// Runs a real headless route from spawn to exit. A one- or six-frame
+/// jump is triggered at the egg's approach point; zero means a no-jump run.
+fn run_continuation_route(name: &str, jump_hold: u32) -> Sim {
+    let mut sim = Sim::with_level(Level::load(name).unwrap());
+    let egg_x = sim
+        .entities
+        .iter()
+        .find_map(|e| match e.kind {
+            EntityKind::Pickup { item: Item::Egg, .. } => Some(e.pos.x + e.size.x * 0.5),
+            _ => None,
+        })
+        .expect("every continuation map has an egg");
+    let mut jump_started = false;
+    let mut jump_remaining = 0;
+    for _ in 0..1800 {
+        if sim.exit_reached {
+            break;
+        }
+        if jump_hold > 0
+            && !jump_started
+            && sim.ball.grounded
+            && sim.ball.pos.x >= egg_x - 20.0
+        {
+            jump_started = true;
+            jump_remaining = jump_hold;
+        }
+        let jump = jump_remaining > 0;
+        jump_remaining = jump_remaining.saturating_sub(1);
+        sim.step(inp(false, true, jump));
+    }
+    sim
+}
 
-    let unsafe_flags = flags::SPIKE | flags::SPIKE_DOWN | flags::WATER;
+/// The main route is completable without a special move: this catches
+/// unjumpable pits, blocked exits, and hazards placed across the only route.
+#[test]
+fn continuation_maps_have_a_safe_finish_route() {
     for n in 16..=30 {
         let name = format!("ch{n:02}");
-        let level = Level::load(&name).unwrap();
-        for item in level
-            .objects
-            .iter()
-            .filter(|o| matches!(o.kind.as_str(), "gem" | "egg" | "life"))
-        {
-            let centre = item.pos + item.size * 0.5;
-            let x = (centre.x / 16.0).floor() as i32;
-            let y = (centre.y / 16.0).floor() as i32;
-            assert!(
-                !level.map.is_solid(x, y),
-                "{name}: {} is embedded in solid terrain at ({x},{y})",
-                item.kind
-            );
-            let reachable_perch = (-1..=1).any(|dx| {
-                (1..=3).any(|dy| {
-                    let sx = x + dx;
-                    let sy = y + dy;
-                    level.map.is_solid(sx, sy) && level.map.flags(sx, sy) & unsafe_flags == 0
-                })
-            });
-            assert!(
-                reachable_perch,
-                "{name}: {} at ({x},{y}) has no safe reachable perch",
-                item.kind
-            );
+        let sim = run_continuation_route(&name, 0);
+        assert!(sim.exit_reached, "{name}: no-jump route did not reach exit");
+        assert_eq!(sim.deaths, 0, "{name}: no-jump route died");
+        assert_eq!(sim.gems, sim.gems_total, "{name}: missed ground-route gems");
+    }
+}
+
+/// Simulate two distinct egg approaches using the actual game physics.
+/// Both routes must finish with every gem, the egg, and the bonus life.
+#[test]
+fn continuation_maps_support_full_collectible_routes() {
+    for n in 16..=30 {
+        let name = format!("ch{n:02}");
+        for jump_hold in [1, 6] {
+            let sim = run_continuation_route(&name, jump_hold);
+            assert!(sim.exit_reached, "{name}: jump {jump_hold} did not finish");
+            assert_eq!(sim.deaths, 0, "{name}: jump {jump_hold} died");
+            assert_eq!(sim.gems, 15, "{name}: jump {jump_hold} missed gems");
+            assert_eq!(sim.eggs, 1, "{name}: jump {jump_hold} missed egg");
+            assert_eq!(sim.lives, 4, "{name}: bonus life was not collected");
         }
     }
 }
