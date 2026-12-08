@@ -1,17 +1,31 @@
 package com.candidohernandez.bouncetales.android
 
 import android.app.Activity
+import android.app.AlertDialog
+import android.content.Intent
 import android.os.Build
 import android.os.SystemClock
+import android.util.Log
 import android.view.KeyEvent
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
- * Adapts Android's system Back action to the Escape key understood by Macroquad.
+ * On-device diagnostics for the standalone Debug APK.
  *
- * Android 13+ uses the platform back-invoked callback. Earlier Android versions
- * are intercepted by MainActivity.onKeyDown in the injected Java template.
+ * Java/Kotlin uncaught exceptions are saved with their stack trace. A session
+ * marker also lets the next launch report that the previous process ended
+ * without a clean Activity shutdown (including native-process crashes).
  */
 object AndroidBackBridge {
+    private const val TAG = "BounceTales"
+    private const val LOG_NAME = "bounce-tales-debug.log"
+    private const val SESSION_NAME = "bounce-tales-session-active"
+    private const val MAX_LOG_BYTES = 256 * 1024
+    private val lock = Any()
+
     @JvmStatic
     fun registerBackCallback(activity: Activity) {
         if (Build.VERSION.SDK_INT >= 33) {
@@ -27,22 +41,109 @@ object AndroidBackBridge {
     fun dispatchBack(activity: Activity) {
         val downTime = SystemClock.uptimeMillis()
         activity.dispatchKeyEvent(
-            KeyEvent(
-                downTime,
-                downTime,
-                KeyEvent.ACTION_DOWN,
-                KeyEvent.KEYCODE_ESCAPE,
-                0
-            )
+            KeyEvent(downTime, downTime, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ESCAPE, 0)
         )
         activity.dispatchKeyEvent(
-            KeyEvent(
-                downTime,
-                SystemClock.uptimeMillis(),
-                KeyEvent.ACTION_UP,
-                KeyEvent.KEYCODE_ESCAPE,
-                0
-            )
+            KeyEvent(downTime, SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ESCAPE, 0)
         )
     }
+
+    @JvmStatic
+    fun installDiagnostics(activity: Activity) {
+        val logFile = File(activity.filesDir, LOG_NAME)
+        val marker = File(activity.filesDir, SESSION_NAME)
+        val previousSessionWasActive = marker.exists()
+        append(logFile, "=== Inicio de sesión ${timestamp()} ===")
+        append(logFile, "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}); ${Build.MANUFACTURER} ${Build.MODEL}")
+        append(logFile, "Paquete: ${activity.packageName}")
+        if (previousSessionWasActive) {
+            append(logFile, "AVISO: la sesión anterior terminó sin cierre normal. Puede ser un cierre forzado o un fallo nativo.")
+        }
+        marker.writeText("started=${timestamp()}\n")
+
+        val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            append(logFile, "EXCEPCIÓN NO CONTROLADA en ${thread.name}: ${error.stackTraceToString()}")
+            Log.e(TAG, "Uncaught exception", error)
+            previousHandler?.uncaughtException(thread, error)
+        }
+
+        activity.application.registerActivityLifecycleCallbacks(object : android.app.Application.ActivityLifecycleCallbacks {
+            override fun onActivityCreated(a: Activity, state: android.os.Bundle?) {
+                if (a === activity) append(logFile, "Activity creada")
+            }
+            override fun onActivityStarted(a: Activity) {
+                if (a === activity) append(logFile, "Activity iniciada")
+            }
+            override fun onActivityResumed(a: Activity) {
+                if (a === activity) append(logFile, "Activity reanudada")
+            }
+            override fun onActivityPaused(a: Activity) {
+                if (a === activity) append(logFile, "Activity pausada")
+            }
+            override fun onActivityStopped(a: Activity) {
+                if (a === activity) append(logFile, "Activity detenida")
+            }
+            override fun onActivitySaveInstanceState(a: Activity, state: android.os.Bundle) = Unit
+            override fun onActivityDestroyed(a: Activity) {
+                if (a === activity) {
+                    append(logFile, "Activity destruida; finishing=${a.isFinishing}")
+                    if (a.isFinishing && !a.isChangingConfigurations) {
+                        marker.delete()
+                        append(logFile, "Cierre normal de Activity")
+                    }
+                }
+            }
+        })
+
+        if (previousSessionWasActive && activity.packageName.endsWith(".debug")) {
+            activity.window.decorView.post {
+                if (!activity.isFinishing && !activity.isDestroyed) {
+                    AlertDialog.Builder(activity)
+                        .setTitle("Diagnóstico de Bounce Tales")
+                        .setMessage("La sesión anterior terminó inesperadamente o fue cerrada por Android. Se guardó un informe local. Puedes compartirlo para investigar el problema.")
+                        .setPositiveButton("Compartir informe") { _, _ -> shareReport(activity, logFile) }
+                        .setNegativeButton("Continuar", null)
+                        .setNeutralButton("Ver informe") { _, _ ->
+                            val report = logFile.takeIf { it.exists() }?.readText().orEmpty()
+                            AlertDialog.Builder(activity)
+                                .setTitle("Informe de diagnóstico")
+                                .setMessage(report.takeLast(12000).ifBlank { "No hay datos de diagnóstico." })
+                                .setPositiveButton("Compartir") { _, _ -> shareReport(activity, logFile) }
+                                .setNegativeButton("Cerrar", null)
+                                .show()
+                        }
+                        .show()
+                }
+            }
+        }
+    }
+
+    private fun shareReport(activity: Activity, file: File) {
+        val report = file.takeIf { it.exists() }?.readText().orEmpty()
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "Informe de diagnóstico - Bounce Tales")
+            putExtra(Intent.EXTRA_TEXT, report.ifBlank { "No hay datos de diagnóstico guardados." })
+        }
+        activity.startActivity(Intent.createChooser(intent, "Compartir informe de Bounce Tales"))
+    }
+
+    private fun append(file: File, message: String) {
+        synchronized(lock) {
+            try {
+                file.appendText("[${timestamp()}] $message\n")
+                if (file.length() > MAX_LOG_BYTES) {
+                    val tail = file.readText().takeLast(MAX_LOG_BYTES / 2)
+                    file.writeText("... informe recortado ...\n$tail")
+                }
+            } catch (error: Exception) {
+                Log.e(TAG, "Could not persist diagnostic log", error)
+            }
+        }
+        Log.i(TAG, message)
+    }
+
+    private fun timestamp(): String =
+        SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS Z", Locale.US).format(Date())
 }
