@@ -911,13 +911,25 @@ mod tests {
                 ..MenuKeys::NONE
             },
         );
-        assert!(matches!(app.screen, Screen::Options { sel: 0, from_pause: false }));
+        assert!(matches!(
+            app.screen,
+            Screen::Options {
+                sel: 0,
+                from_pause: false
+            }
+        ));
     }
 
     #[test]
     fn touch_tap_selects_and_activates_a_pause_menu_row() {
         let mut app = App::playing("flat", false).expect("test level loads");
-        app.step(InputFrame::NONE, MenuKeys { back: true, ..MenuKeys::NONE });
+        app.step(
+            InputFrame::NONE,
+            MenuKeys {
+                back: true,
+                ..MenuKeys::NONE
+            },
+        );
         assert!(matches!(app.screen, Screen::Paused { .. }));
         app.step(
             InputFrame::NONE,
@@ -927,7 +939,13 @@ mod tests {
                 ..MenuKeys::NONE
             },
         );
-        assert!(matches!(app.screen, Screen::Options { from_pause: true, .. }));
+        assert!(matches!(
+            app.screen,
+            Screen::Options {
+                from_pause: true,
+                ..
+            }
+        ));
     }
 
     #[test]
