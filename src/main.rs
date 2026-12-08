@@ -112,8 +112,7 @@ fn android_apply_tap(app: &App, x: f32, y: f32, keys: &mut MenuKeys) {
                 let index = index as usize;
                 keys.menu_select = Some(index);
                 match items[index] {
-                    bounce_tales::app::OptionItem::Music
-                    | bounce_tales::app::OptionItem::Sound => {
+                    bounce_tales::app::OptionItem::Music | bounce_tales::app::OptionItem::Sound => {
                         if x < 120.0 {
                             keys.left = true;
                         } else {
