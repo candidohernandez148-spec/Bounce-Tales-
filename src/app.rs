@@ -537,9 +537,9 @@ impl App {
             OptionItem::Music => level(v.music),
             OptionItem::Sound => level(v.sfx),
             OptionItem::Fullscreen => if self.settings.fullscreen {
-                "ON"
+                "SI"
             } else {
-                "OFF"
+                "NO"
             }
             .into(),
             OptionItem::Reset | OptionItem::Back => String::new(),
@@ -615,9 +615,9 @@ impl App {
                 format!(
                     "PANTALLA COMPLETA {}",
                     if self.settings.fullscreen {
-                        "ON"
+                        "SI"
                     } else {
-                        "OFF"
+                        "NO"
                     }
                 )
             }
@@ -1097,7 +1097,7 @@ mod tests {
         press(&mut app, DOWN);
         press(&mut app, CONFIRM);
         assert!(app.settings.fullscreen);
-        assert_eq!(app.option_value(OptionItem::Fullscreen), "ON");
+        assert_eq!(app.option_value(OptionItem::Fullscreen), "SI");
         press(&mut app, BACK);
         assert_eq!(app.screen, Screen::Menu { sel: 1 });
     }
