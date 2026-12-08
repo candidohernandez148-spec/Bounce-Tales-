@@ -749,7 +749,7 @@ impl Renderer {
                     font::draw(f, value, vec2(vx, ly), 1.0, color, true);
                 }
                 if *ticks >= game::CONTINUE_AFTER && (*ticks / 20) % 2 == 0 {
-                    font::draw_centred(f, "PULSA SALTAR", VIEW_W / 2.0, y + h - 16.0, 1.0, WHITE);
+                    font::draw_centred(f, "TOCA SALTAR", VIEW_W / 2.0, y + h - 16.0, 1.0, WHITE);
                 }
             }
             Mode::Finished { ticks } => {
@@ -773,7 +773,7 @@ impl Renderer {
                     WHITE,
                 );
                 if *ticks >= game::CONTINUE_AFTER && (*ticks / 20) % 2 == 0 {
-                    font::draw_centred(f, "PULSA SALTAR", VIEW_W / 2.0, 220.0, 1.0, WHITE);
+                    font::draw_centred(f, "TOCA SALTAR", VIEW_W / 2.0, 220.0, 1.0, WHITE);
                 }
             }
         }
