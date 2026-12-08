@@ -4,7 +4,15 @@ import com.candidohernandez.bouncetales.android.AndroidBackBridge;
 
 //% MAIN_ACTIVITY_BODY
 @Override
-public void onBackPressed() {
-    AndroidBackBridge.dispatchBack(this);
+public boolean onKeyDown(int keyCode, KeyEvent event) {
+    if (keyCode == KeyEvent.KEYCODE_BACK && Build.VERSION.SDK_INT < 33) {
+        AndroidBackBridge.dispatchBack(this);
+        return true;
+    }
+    return super.onKeyDown(keyCode, event);
 }
+//% END
+
+//% MAIN_ACTIVITY_ON_CREATE
+AndroidBackBridge.registerBackCallback(this);
 //% END
