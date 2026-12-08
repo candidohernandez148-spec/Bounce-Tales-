@@ -150,6 +150,7 @@ fn mashing_keys_through_the_app_never_panics() {
                 right: (15..20).contains(&r),
                 confirm: (20..28).contains(&r),
                 back: r == 28,
+                ..MenuKeys::NONE
             };
             if step.is_multiple_of(20) {
                 let k = rng.next_u32() % 4;
