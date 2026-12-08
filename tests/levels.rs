@@ -335,7 +335,6 @@ fn continuation_chapters_load_and_run() {
     }
 }
 
-
 /// Continuation maps must have their own collision layout, not palette swaps
 /// over a shared template. Also lock in fixes for the three known design bugs.
 #[test]
@@ -359,7 +358,11 @@ fn continuation_maps_are_distinct_and_key_mechanics_are_present() {
 
     let switches = Level::load("ch20").unwrap();
     assert_eq!(
-        switches.objects.iter().filter(|o| o.kind == "switch").count(),
+        switches
+            .objects
+            .iter()
+            .filter(|o| o.kind == "switch")
+            .count(),
         3,
         "The Three Switches needs three actual switches"
     );
@@ -385,5 +388,8 @@ fn continuation_maps_are_distinct_and_key_mechanics_are_present() {
             }
         }
     }
-    assert!(water_cells >= 12, "Flooded Passage needs a real pool, got {water_cells} water cells");
+    assert!(
+        water_cells >= 12,
+        "Flooded Passage needs a real pool, got {water_cells} water cells"
+    );
 }
