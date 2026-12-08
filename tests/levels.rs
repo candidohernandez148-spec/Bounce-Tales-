@@ -784,6 +784,8 @@ fn continuation_wheel_can_be_boarded_from_spawn() {
     let wheel_x = sim.entities[wheel].centre().x;
     let cars = wheel + 1..wheel + 5;
     let mut boarded = false;
+    let mut jump_attempts = 0;
+    let mut farthest_x = sim.ball.pos.x;
 
     for _ in 0..6000 {
         if sim.exit_reached || boarded {
@@ -800,12 +802,18 @@ fn continuation_wheel_can_be_boarded_from_spawn() {
                 && sim.ball.pos.y - car.pos.y < 56.0
         });
         let jump = sim.ball.grounded && car_overhead;
+        if jump {
+            jump_attempts += 1;
+        }
         sim.step(inp(left, right, jump));
+        farthest_x = farthest_x.max(sim.ball.pos.x);
         boarded |= sim.riding.is_some();
     }
     assert!(
         boarded,
-        "ch27: no wheel car/platform was boarded from spawn"
+        "ch27: no wheel car/platform was boarded from spawn; x={farthest_x}, ball={:?}, wheel={:?}, jump attempts={jump_attempts}",
+        sim.ball.pos,
+        sim.entities[wheel].centre()
     );
 }
 /// These checks deliberately do not reposition the ball: each mechanism
