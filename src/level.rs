@@ -487,7 +487,7 @@ fn ascii_marker(c: char) -> Option<Marker> {
         'W' => m("seesaw", "seesaw", SEESAW_SIZE),
         'O' => centred("wheel", WHEEL_SIZE),
         '@' => Marker {
-            props: vec![("speed".into(), Prop::Int(2))],
+            props: vec![("speed".into(), Prop::Int(20))],
             ..centred("wheel", WHEEL_SIZE)
         },
         // Counter-clockwise, so crossing left to right its far end rises.
