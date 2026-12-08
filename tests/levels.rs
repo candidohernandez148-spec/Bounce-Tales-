@@ -722,6 +722,63 @@ fn run_spawn_mechanic_route(name: &str) -> (Sim, Vec<bounce_tales::sim::Event>, 
     (sim, events, water_seen, wind_seen)
 }
 
+
+/// All three colour gates in chapters 20 and 26 must be activated by
+/// travelling from spawn; touching only the first button is insufficient.
+#[test]
+fn continuation_all_switches_are_reachable_in_order() {
+    for name in ["ch20", "ch26"] {
+        let (sim, _, _, _) = run_spawn_mechanic_route(name);
+        let switches: Vec<_> = sim.entities.iter().filter_map(|e| match &e.kind {
+            EntityKind::Switch { target, on } => Some((target.clone(), *on)),
+            _ => None,
+        }).collect();
+        assert_eq!(switches.len(), 3, "{name}: expected three switches");
+        for (target, on) in switches {
+            assert!(on, "{name}: switch {target} was not reached from spawn");
+            let gate_open = sim.entities.iter().any(|e| matches!(
+                &e.kind,
+                EntityKind::Door { name, switched: true, .. } if name == &target
+            ));
+            assert!(gate_open, "{name}: matching gate {target} stayed closed");
+        }
+        assert!(sim.exit_reached, "{name}: could not finish after opening gates");
+    }
+}
+
+/// The full spawn-to-exit route in chapter 28 must pass through all three
+/// form changes, not merely touch one transformer.
+#[test]
+fn continuation_stone_and_balloon_forms_are_reached_from_spawn() {
+    use bounce_tales::sim::ball::Form;
+    use bounce_tales::sim::Event;
+
+    let (_, events, _, _) = run_spawn_mechanic_route("ch28");
+    for form in [Form::Stone, Form::Normal, Form::Balloon] {
+        assert!(
+            events.iter().any(|event| matches!(event, Event::Transformed { form: got, .. } if *got == form)),
+            "ch28: {form:?} form was not reached from spawn"
+        );
+    }
+}
+
+/// Chapter 27's moving wheel cars must be physically boarded from the
+/// authored spawn during a real traversal.
+#[test]
+fn continuation_wheel_can_be_boarded_from_spawn() {
+    let mut sim = Sim::with_level(Level::load("ch27").unwrap());
+    let mut boarded = false;
+    for tick in 0..1800 {
+        if sim.exit_reached {
+            break;
+        }
+        let jump = tick % 90 < 5;
+        sim.step(inp(false, true, jump));
+        boarded |= sim.riding.is_some();
+    }
+    assert!(boarded, "ch27: no wheel car/platform was boarded from spawn");
+}
+
 /// These checks deliberately do not reposition the ball: each mechanism
 /// must be encountered from the authored spawn using ordinary controls.
 #[test]
