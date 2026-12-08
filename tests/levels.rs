@@ -10,11 +10,11 @@ fn inp(left: bool, right: bool, jump: bool) -> InputFrame {
     InputFrame { left, right, jump }
 }
 
-/// Jump before pits, spikes and low walls in the extended continuation maps.
+/// Trigger a full, early jump arc before pits, spikes and low walls in the extended continuation maps.
 fn needs_platforming_jump(sim: &Sim, direction: i32) -> bool {
     let x = (sim.ball.pos.x / 16.0).floor() as i32;
-    let gap = (1..=3).any(|dx| !sim.level.map.is_solid(x + dx * direction, 19));
-    let obstacle = (1..=2).any(|dx| {
+    let gap = (1..=4).any(|dx| !sim.level.map.is_solid(x + dx * direction, 19));
+    let obstacle = (1..=3).any(|dx| {
         sim.level.map.is_solid(x + dx * direction, 18)
             || sim.level.map.flags(x + dx * direction, 18)
                 & (bounce_tales::sim::map::flags::SPIKE | bounce_tales::sim::map::flags::SPIKE_DOWN)
@@ -340,7 +340,7 @@ fn run_continuation_route(name: &str, jump_hold: u32) -> Sim {
             break;
         }
         if sim.ball.grounded && jump_remaining == 0 && needs_platforming_jump(&sim, 1) {
-            jump_remaining = jump_hold.max(6);
+            jump_remaining = jump_hold.max(10);
         }
         if jump_hold > 0 && !jump_started && sim.ball.grounded && sim.ball.pos.x >= egg_x - 20.0 {
             jump_started = true;
@@ -521,7 +521,7 @@ fn run_exploration_route(name: &str, jump_period: u32, jump_hold: u32) -> (Sim, 
         if sim.ball.grounded
             && (tick % jump_period == 0 || needs_platforming_jump(&sim, if left { -1 } else { 1 }))
         {
-            jump_left = jump_hold.max(6);
+            jump_left = jump_hold.max(10);
         }
         let jump = jump_left > 0;
         jump_left = jump_left.saturating_sub(1);
