@@ -746,7 +746,7 @@ fn run_spawn_mechanic_route(name: &str) -> (Sim, Vec<bounce_tales::sim::Event>, 
     let mut events = Vec::new();
     let mut water_seen = false;
     let mut wind_seen = false;
-    let mut jump_remaining = 0;
+    let mut jump_remaining: u32 = 0;
     for tick in 0..6000 {
         if sim.exit_reached {
             break;
