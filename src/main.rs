@@ -150,12 +150,28 @@ fn android_apply_tap(app: &App, x: f32, y: f32, keys: &mut MenuKeys) {
             }
         }
         Screen::Title | Screen::Help | Screen::Cutscene => keys.confirm = true,
-        Screen::Playing => {}
+        Screen::Playing => {
+            // The II pause control is drawn at (220, 28) on the game HUD.
+            if (x - 220.0).hypot(y - 28.0) <= 26.0 {
+                keys.back = true;
+            }
+        }
     }
 }
 
+fn is_android_back_swipe(start_x: f32, start_y: f32, x: f32, y: f32) -> bool {
+    let dx = x - start_x;
+    let dy = y - start_y;
+    let from_left_edge = start_x <= 22.0 && dx >= 42.0;
+    let from_right_edge = start_x >= 218.0 && dx <= -42.0;
+    (from_left_edge || from_right_edge) && dx.abs() >= dy.abs() * 1.25
+}
+
 #[cfg(target_os = "android")]
-fn android_touch_input(app: &App) -> (InputFrame, MenuKeys) {
+fn android_touch_input(
+    app: &App,
+    back_swipe: &mut Option<(f32, f32)>,
+) -> (InputFrame, MenuKeys) {
     let mut input = InputFrame::NONE;
     let mut keys = MenuKeys::NONE;
     let mut started_touch = false;
@@ -165,7 +181,17 @@ fn android_touch_input(app: &App) -> (InputFrame, MenuKeys) {
         let y = (touch.position.y + 1.0) * 0.5 * SCREEN_H as f32;
         if touch.phase == TouchPhase::Started {
             started_touch = true;
+            *back_swipe = Some((x, y));
             android_apply_tap(app, x, y, &mut keys);
+        } else if touch.phase == TouchPhase::Moved {
+            if let Some((start_x, start_y)) = *back_swipe {
+                if is_android_back_swipe(start_x, start_y, x, y) {
+                    keys.back = true;
+                    *back_swipe = None;
+                }
+            }
+        } else if matches!(touch.phase, TouchPhase::Ended | TouchPhase::Cancelled) {
+            *back_swipe = None;
         }
 
         // Movement/jump remain held while the finger stays on each control.
@@ -267,6 +293,8 @@ async fn main() {
     let mut pending = MenuKeys::NONE;
     // App steps taken.
     let mut step_count: u64 = 0;
+    #[cfg(target_os = "android")]
+    let mut back_swipe: Option<(f32, f32)> = None;
     let mut clock = FixedStep::default();
     let mut recorded = Replay::default();
     let mut failures = Vec::new();
@@ -330,7 +358,7 @@ async fn main() {
             #[cfg(target_os = "android")]
             {
                 let mut live = keyboard_input();
-                let (touch, touch_keys) = android_touch_input(&app);
+                let (touch, touch_keys) = android_touch_input(&app, &mut back_swipe);
                 live.left |= touch.left;
                 live.right |= touch.right;
                 live.jump |= touch.jump;
@@ -463,6 +491,21 @@ async fn main() {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn android_back_swipe_from_left_edge_is_recognized() {
+        assert!(super::is_android_back_swipe(4.0, 150.0, 58.0, 154.0));
+    }
+
+    #[test]
+    fn android_back_swipe_from_right_edge_is_recognized() {
+        assert!(super::is_android_back_swipe(236.0, 150.0, 180.0, 154.0));
+    }
+
+    #[test]
+    fn vertical_map_swipe_is_not_treated_as_back() {
+        assert!(!super::is_android_back_swipe(4.0, 150.0, 8.0, 210.0));
+    }
+
     #[test]
     fn window_icon_decodes_at_the_right_sizes() {
         assert!(super::window_icon().is_some());
