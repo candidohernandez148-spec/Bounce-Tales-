@@ -753,7 +753,7 @@ fn run_spawn_mechanic_route(name: &str) -> (Sim, Vec<bounce_tales::sim::Event>, 
             break;
         }
         if sim.ball.grounded && (tick % 90 < 4 || needs_platforming_jump(&sim, 1)) {
-            jump_remaining = 6;
+            jump_remaining = 18;
         }
         let jump = jump_remaining > 0;
         jump_remaining = jump_remaining.saturating_sub(1);
