@@ -31,11 +31,11 @@ jobs:
         run: |
           sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358"
           echo "NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
-      - name: Set up Gradle
+      - name: Set up Gradle 8.14 (Kotlin 2.5 compatibility)
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.10.2"
-      - name: Build Kotlin Android bridge
+          gradle-version: "8.14"
+      - name: Build Kotlin 2.5 Android bridge
         run: gradle -p android/bridge --no-daemon clean jar
       - name: Install Rust 2024-compatible cargo-quad-apk
         run: cargo +1.95.0 install --git https://github.com/hoklims/cargo-quad-apk --locked cargo-quad-apk
@@ -63,7 +63,7 @@ jobs:
             exit 1
           }
           if grep -Fq 'System.loadLibrary("game")' "$ACTIVITY"; then
-            echo "::error::Stale System.loadLibrary(\"game\") call detected."
+            echo "::error::Stale System.loadLibrary("game") call detected."
             exit 1
           fi
           echo "Verified both Android ABIs and the native library loader."
