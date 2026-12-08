@@ -11,6 +11,19 @@ public boolean onKeyDown(int keyCode, KeyEvent event) {
     }
     return super.onKeyDown(keyCode, event);
 }
+
+// Called from the Rust game thread through Miniquad's JNI bridge.
+// Activity/task operations are always posted to Android's UI thread.
+public void finishGame() {
+    runOnUiThread(new Runnable() {
+        @Override
+        public void run() {
+            if (!isFinishing()) {
+                finishAndRemoveTask();
+            }
+        }
+    });
+}
 //% END
 
 //% MAIN_ACTIVITY_ON_CREATE
