@@ -624,8 +624,7 @@ fn align_ascii_pickups(level: &mut Level) {
             (1..=3).any(|dy| {
                 let sx = x + dx;
                 let sy = y + dy;
-                level.map.is_solid(sx, sy)
-                    && level.map.flags(sx, sy) & hazard_flags == 0
+                level.map.is_solid(sx, sy) && level.map.flags(sx, sy) & hazard_flags == 0
             })
         })
     };
@@ -646,14 +645,14 @@ fn align_ascii_pickups(level: &mut Level) {
         let mut best: Option<(i32, i32, i32)> = None;
         for sy in 1..level.map.height as i32 {
             for sx in 0..level.map.width as i32 {
-                if !level.map.is_solid(sx, sy)
-                    || level.map.flags(sx, sy) & hazard_flags != 0
-                {
+                if !level.map.is_solid(sx, sy) || level.map.flags(sx, sy) & hazard_flags != 0 {
                     continue;
                 }
                 let cy = sy - 1;
                 if level.map.is_solid(sx, cy)
-                    || occupied.iter().any(|&(ox, oy)| (ox, oy) != (x, y) && (ox, oy) == (sx, cy))
+                    || occupied
+                        .iter()
+                        .any(|&(ox, oy)| (ox, oy) != (x, y) && (ox, oy) == (sx, cy))
                 {
                     continue;
                 }
@@ -662,21 +661,28 @@ fn align_ascii_pickups(level: &mut Level) {
                 if dx > 4 || dy > 4 {
                     continue;
                 }
-                let blocked_by_object = level.objects.iter().enumerate().any(|(other_index, other)| {
-                    if other_index == index || matches!(other.kind.as_str(), "gem" | "egg" | "life") {
-                        return false;
-                    }
-                    let left = sx as f32 * TILE;
-                    let top = cy as f32 * TILE;
-                    let right = left + TILE;
-                    let bottom = top + TILE;
-                    other.size.x > 0.0
-                        && other.size.y > 0.0
-                        && other.pos.x < right
-                        && other.pos.x + other.size.x > left
-                        && other.pos.y < bottom
-                        && other.pos.y + other.size.y > top
-                });
+                let blocked_by_object =
+                    level
+                        .objects
+                        .iter()
+                        .enumerate()
+                        .any(|(other_index, other)| {
+                            if other_index == index
+                                || matches!(other.kind.as_str(), "gem" | "egg" | "life")
+                            {
+                                return false;
+                            }
+                            let left = sx as f32 * TILE;
+                            let top = cy as f32 * TILE;
+                            let right = left + TILE;
+                            let bottom = top + TILE;
+                            other.size.x > 0.0
+                                && other.size.y > 0.0
+                                && other.pos.x < right
+                                && other.pos.x + other.size.x > left
+                                && other.pos.y < bottom
+                                && other.pos.y + other.size.y > top
+                        });
                 if blocked_by_object {
                     continue;
                 }
