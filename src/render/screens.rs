@@ -56,14 +56,6 @@ impl Renderer {
                         WHITE,
                     );
                 }
-                font::draw_centred(
-                    self.font(),
-                    "RECREACION DE FANS",
-                    VIEW_W / 2.0,
-                    GROUND_Y + 14.0,
-                    1.0,
-                    Color::new(1.0, 1.0, 1.0, 0.8),
-                );
             }
             Screen::Menu { sel } => {
                 self.draw_backdrop(t);
