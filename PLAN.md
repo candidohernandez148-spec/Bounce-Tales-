@@ -122,22 +122,28 @@ References: walkthrough video https://www.youtube.com/watch?v=AQa0Sx_ezxA, decom
 
 Spare capacity: if a step overruns, the next prompt finishes it before moving on. Steps 38–39 are the buffer we give up first.
 
-### Phase K — Distribution (GitHub Actions releases)
-Workflows only run on GitHub, and you push, so you trigger the runs and paste back results or failure logs. Each step I verify what runs locally (`cargo deb`, packaging scripts, `actionlint` on the YAML if available) and hand over the commit message as usual; tags are yours to push.
-- [x] **41.** **Cross-platform readiness + CI**: `.github/workflows/ci.yml`, a matrix of ubuntu / windows / macos running `cargo fmt --check`, `clippy -D warnings` and `cargo test --workspace` (the sim and replays are headless; Linux installs its apt deps first). Fix whatever breaks off Linux (known: `build.rs` is already Linux-only, the save path uses `directories`, tests use relative `tests/replays` paths). An app icon generated from the ball art (`packaging/icon/`: PNG sizes, `.ico`, `.icns`), also used as the window icon (macroquad `Conf.icon`). Windows release builds hide the console window (`windows_subsystem = "windows"` when not a debug build).
-- [x] **42.** **Linux `.deb`**: `cargo-deb` metadata in `Cargo.toml` (binary in `/usr/bin`, a `.desktop` entry, hicolor icons, Depends on libasound2, libgl1, libx11-6, libxi6), built on ubuntu-22.04 for an older glibc. CI installs it with `dpkg -i` and runs `xvfb-run bounce_tales --frames 60`; checked locally with `cargo deb`.
-- [x] **43.** **Windows `.exe`**: icon and version info embedded in the exe (Windows-only resource in `build.rs`), a portable `bounce_tales-<ver>-windows-x64.zip`, and an installer from `packaging/windows/installer.iss` built with Inno Setup on the Windows runner (Start-menu + optional desktop shortcut, uninstaller, per-user install, so no admin needed).
-- [x] **44.** **macOS universal `.dmg`**: build `aarch64-apple-darwin` and `x86_64-apple-darwin`, merge with `lipo`, wrap in a `Bounce Tales.app` bundle (`packaging/macos/Info.plist`, `.icns`), and `packaging/macos/make_dmg.sh` makes the disk image with `hdiutil` (with an Applications link). Unsigned: the README explains right-click → Open (or `xattr -dr com.apple.quarantine`).
-- [x] **45.** **Release workflow**: `.github/workflows/release.yml` on tags `v*`. A first job checks the tag matches the `Cargo.toml` version; three build jobs reuse the step 42–44 packaging and upload artifacts; a publish job creates the GitHub Release (`gh release create`, generated notes) with the `.deb`, Windows zip, installer `.exe`, `.dmg` and `SHA256SUMS.txt`. README gets a Download section and the release how-to (bump the version → commit → `git tag vX.Y.Z` → `git push origin main --tags`). Tried first with a pre-release tag such as `v1.0.1-rc1`.
+### Phase K — Distribución Android (objetivo activo)
 
-## Critical files
-`Cargo.toml` (workspace + deps: macroquad, tiled, serde, ron, directories, png for artgen), `src/main.rs`, `src/sim/*`, `src/render/*`, `PLAN.md`, `scripts/check.sh`, `assets/levels/*.tmx`.
+- [x] **41.** **CI de Rust**: formato, Clippy y pruebas de simulación/replays en runner Linux. Este runner valida el código; no produce una aplicación de escritorio.
+- [x] **42.** **Empaquetado Android**: flujo `.github/workflows/android.yml` con Rust 1.95, JDK 17, Android SDK 35, NDK 28.2 y `cargo-quad-apk`.
+- [x] **43.** **Arquitecturas nativas**: APK con `arm64-v8a` y `armeabi-v7a`; verificación del nombre `libbounce_tales.so` y del cargador Java.
+- [x] **44.** **Integración Kotlin y controles**: puente de botón Atrás, orientación vertical, pantalla completa y controles táctiles.
+- [x] **45.** **Firma y distribución**: APK de release firmado con una clave persistente de GitHub Actions y publicado como artefacto.
+- [x] **46.** **Recursos de Android**: icono adaptativo nativo, identificador de paquete, etiqueta y versiones Android definidos en `Cargo.toml`.
+- [x] **47.** **Verificación de manifiesto**: CI comprueba application ID, minSdk 26, targetSdk 35 y etiqueta del juego.
 
-## Verification (each step + at the end)
-- `scripts/check.sh` passes (fmt, clippy, unit + replay tests).
-- `cargo run --release -- --level <lvl> --frames 300 --screenshot shot.png` produces the expected image (I check it visually).
-- Your manual playtest notes after each step go into the PLAN.md log.
-- Final check: play the whole game from new save → ending on a release binary moved outside the repo (proves assets are embedded).
+Los pasos antiguos de empaquetado Linux/Windows/macOS se consideran históricos y no forman parte del producto Android.
+
+## Archivos críticos
+
+`Cargo.toml`, `Cargo.lock`, `quad.toml`, `android/res/`, `android/bridge/`, `android/main_activity.inject`, `.github/workflows/android.yml`, `.github/workflows/ci.yml`, `src/main.rs`, `src/app.rs`, `src/sim/`, `src/render/`, `assets/`.
+
+## Verificación
+
+- `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings` y `cargo test --workspace`.
+- Compilación release Android para ARM64 y ARMv7.
+- Verificación del APK: bibliotecas nativas, cargador, application ID, SDK mínimo/objetivo, etiqueta e icono.
+- Prueba manual pendiente en emulador y dispositivo físico: instalación, inicio, controles táctiles, botón Atrás, pausa/reanudación y audio.
 
 ## Progress Log
 
