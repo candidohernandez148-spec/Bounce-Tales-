@@ -727,7 +727,7 @@ fn run_spawn_mechanic_route(name: &str) -> (Sim, Vec<bounce_tales::sim::Event>, 
 #[test]
 fn continuation_all_switches_are_reachable_in_order() {
     for name in ["ch20", "ch26"] {
-        let (sim, _, _, _) = run_spawn_mechanic_route(name);
+        let sim = run_continuation_route(name, 0);
         let switches: Vec<_> = sim
             .entities
             .iter()
@@ -753,7 +753,6 @@ fn continuation_all_switches_are_reachable_in_order() {
         );
     }
 }
-
 /// The full spawn-to-exit route in chapter 28 must pass through all three
 /// form changes, not merely touch one transformer.
 #[test]
