@@ -40,6 +40,8 @@ pub struct MenuKeys {
     pub confirm: bool,
     /// Esc: pause / resume / go back.
     pub back: bool,
+    /// Direct level-node selection from a touchscreen tap.
+    pub map_select: Option<usize>,
 }
 
 impl MenuKeys {
@@ -50,6 +52,7 @@ impl MenuKeys {
         right: false,
         confirm: false,
         back: false,
+        map_select: None,
     };
 }
 
@@ -633,13 +636,15 @@ impl App {
         }
         let last = self.levels.len().saturating_sub(1);
         // The path climbs: up/right go on, down/left go back.
-        let next = if keys.up || keys.right {
-            (sel + 1).min(last)
-        } else if keys.down || keys.left {
-            sel.saturating_sub(1)
-        } else {
-            sel
-        };
+        let next = keys.map_select.map(|index| index.min(last)).unwrap_or_else(|| {
+            if keys.up || keys.right {
+                (sel + 1).min(last)
+            } else if keys.down || keys.left {
+                sel.saturating_sub(1)
+            } else {
+                sel
+            }
+        });
         if next != sel {
             self.ui_events.push(UiEvent::Move);
             self.screen = Screen::Map { sel: next };
@@ -861,6 +866,20 @@ mod tests {
         assert_eq!(app.fade_alpha(), 0.0);
         idle(&mut app, 1);
         assert!(app.stepped);
+    }
+
+    #[test]
+    fn touch_map_selection_can_jump_directly_to_a_tapped_level() {
+        let mut app = App::new();
+        app.progress.seen.insert("intro".into());
+        app.screen = Screen::Map { sel: 0 };
+        let target = app.levels.len().saturating_sub(1);
+        app.step(
+            InputFrame::NONE,
+            MenuKeys { map_select: Some(target), confirm: true, ..MenuKeys::NONE },
+        );
+        assert_eq!(app.screen, Screen::Map { sel: target });
+        assert!(app.fade.is_some());
     }
 
     #[test]
