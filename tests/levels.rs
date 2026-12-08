@@ -10,6 +10,19 @@ fn inp(left: bool, right: bool, jump: bool) -> InputFrame {
     InputFrame { left, right, jump }
 }
 
+/// Jump before pits, spikes and low walls in the extended continuation maps.
+fn needs_platforming_jump(sim: &Sim) -> bool {
+    let x = (sim.ball.pos.x / 16.0).floor() as i32;
+    let gap = (1..=3).any(|dx| !sim.level.map.is_solid(x + dx, 19));
+    let obstacle = (1..=2).any(|dx| {
+        sim.level.map.is_solid(x + dx, 18)
+            || sim.level.map.flags(x + dx, 18)
+                & (bounce_tales::sim::map::flags::SPIKE
+                    | bounce_tales::sim::map::flags::SPIKE_DOWN) != 0
+    });
+    gap || obstacle
+}
+
 /// Chapter 1: the blue egg hangs over the mole; stomping it while it is
 /// out, with jump held, bounces the ball up to the egg.
 #[test]
@@ -326,14 +339,7 @@ fn run_continuation_route(name: &str, jump_hold: u32) -> Sim {
         if sim.exit_reached {
             break;
         }
-        let cell_x = (sim.ball.pos.x / 16.0).floor() as i32;
-        let gap_ahead = (1..=3).any(|dx| !sim.level.map.is_solid(cell_x + dx, 19));
-        let obstacle_ahead = (1..=2).any(|dx| {
-            sim.level.map.is_solid(cell_x + dx, 18)
-                || sim.level.map.flags(cell_x + dx, 18)
-                    & (bounce_tales::sim::map::flags::SPIKE | bounce_tales::sim::map::flags::SPIKE_DOWN) != 0
-        });
-        if sim.ball.grounded && jump_remaining == 0 && (gap_ahead || obstacle_ahead) {
+        if sim.ball.grounded && jump_remaining == 0 && needs_platforming_jump(&sim) {
             jump_remaining = jump_hold.max(6);
         }
         if jump_hold > 0 && !jump_started && sim.ball.grounded && sim.ball.pos.x >= egg_x - 20.0 {
@@ -414,6 +420,15 @@ fn continuation_maps_are_distinct_and_key_mechanics_are_present() {
     for n in 16..=30 {
         let name = format!("ch{n:02}");
         let level = Level::load(&name).unwrap();
+        assert!(level.map.width >= 120, "{name}: continuation route is not extended");
+        let mut gaps = 0;
+        let mut hazards = 0;
+        for x in 1..level.map.width as i32 - 1 {
+            if !level.map.is_solid(x, 19) { gaps += 1; }
+            if level.map.flags(x, 18) & bounce_tales::sim::map::flags::SPIKE != 0 { hazards += 1; }
+        }
+        assert!(gaps >= 6, "{name}: needs several real floor gaps");
+        assert!(hazards >= 1, "{name}: needs at least one spike section");
         let mut layout = Vec::with_capacity(level.map.width * level.map.height);
         for y in 0..level.map.height as i32 {
             for x in 0..level.map.width as i32 {
@@ -491,8 +506,8 @@ fn run_exploration_route(name: &str, jump_period: u32, jump_hold: u32) -> (Sim, 
             returned = true;
         }
 
-        if sim.ball.grounded && tick % jump_period == 0 {
-            jump_left = jump_hold;
+        if sim.ball.grounded && (tick % jump_period == 0 || needs_platforming_jump(&sim)) {
+            jump_left = jump_hold.max(6);
         }
         let jump = jump_left > 0;
         jump_left = jump_left.saturating_sub(1);
@@ -723,7 +738,7 @@ fn run_spawn_mechanic_route(name: &str) -> (Sim, Vec<bounce_tales::sim::Event>, 
         if sim.exit_reached {
             break;
         }
-        let jump = tick % 90 < 4;
+        let jump = tick % 90 < 4 || (sim.ball.grounded && needs_platforming_jump(&sim));
         sim.step(inp(false, true, jump));
         events.extend(sim.events.iter().copied());
         water_seen |= sim.ball.water > 0.05;
