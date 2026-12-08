@@ -23,7 +23,8 @@ fn spanish_label(label: &str) -> &str {
     match label {
         "PLAY" => "JUGAR",
         "OPTIONS" => "OPCIONES",
-        "COMO JUGAR" => "COMO JUGAR",
+        "HOW TO PLAY" => "COMO JUGAR",
+        "WORLD MAP" => "MAPA MUNDIAL",
         "QUIT" => "SALIR",
         "RESUME" => "CONTINUAR",
         "RESTART LEVEL" => "REINICIAR NIVEL",
@@ -439,7 +440,7 @@ impl Renderer {
                 }
             }
         }
-        let hint = "TOCA UNA OPCION - TOCA LOS LADOS PARA AJUSTAR";
+        let hint = "TOCA OPCION - LADOS PARA AJUSTAR";
         font::draw_centred(
             f,
             hint,
