@@ -729,20 +729,29 @@ fn run_spawn_mechanic_route(name: &str) -> (Sim, Vec<bounce_tales::sim::Event>, 
 fn continuation_all_switches_are_reachable_in_order() {
     for name in ["ch20", "ch26"] {
         let (sim, _, _, _) = run_spawn_mechanic_route(name);
-        let switches: Vec<_> = sim.entities.iter().filter_map(|e| match &e.kind {
-            EntityKind::Switch { target, on } => Some((target.clone(), *on)),
-            _ => None,
-        }).collect();
+        let switches: Vec<_> = sim
+            .entities
+            .iter()
+            .filter_map(|e| match &e.kind {
+                EntityKind::Switch { target, on } => Some((target.clone(), *on)),
+                _ => None,
+            })
+            .collect();
         assert_eq!(switches.len(), 3, "{name}: expected three switches");
         for (target, on) in switches {
             assert!(on, "{name}: switch {target} was not reached from spawn");
-            let gate_open = sim.entities.iter().any(|e| matches!(
-                &e.kind,
-                EntityKind::Door { name, switched: true, .. } if name == &target
-            ));
+            let gate_open = sim.entities.iter().any(|e| {
+                matches!(
+                    &e.kind,
+                    EntityKind::Door { name, switched: true, .. } if name == &target
+                )
+            });
             assert!(gate_open, "{name}: matching gate {target} stayed closed");
         }
-        assert!(sim.exit_reached, "{name}: could not finish after opening gates");
+        assert!(
+            sim.exit_reached,
+            "{name}: could not finish after opening gates"
+        );
     }
 }
 
@@ -750,13 +759,15 @@ fn continuation_all_switches_are_reachable_in_order() {
 /// form changes, not merely touch one transformer.
 #[test]
 fn continuation_stone_and_balloon_forms_are_reached_from_spawn() {
-    use bounce_tales::sim::ball::Form;
     use bounce_tales::sim::Event;
+    use bounce_tales::sim::ball::Form;
 
     let (_, events, _, _) = run_spawn_mechanic_route("ch28");
     for form in [Form::Stone, Form::Normal, Form::Balloon] {
         assert!(
-            events.iter().any(|event| matches!(event, Event::Transformed { form: got, .. } if *got == form)),
+            events
+                .iter()
+                .any(|event| matches!(event, Event::Transformed { form: got, .. } if *got == form)),
             "ch28: {form:?} form was not reached from spawn"
         );
     }
@@ -776,7 +787,10 @@ fn continuation_wheel_can_be_boarded_from_spawn() {
         sim.step(inp(false, true, jump));
         boarded |= sim.riding.is_some();
     }
-    assert!(boarded, "ch27: no wheel car/platform was boarded from spawn");
+    assert!(
+        boarded,
+        "ch27: no wheel car/platform was boarded from spawn"
+    );
 }
 
 /// These checks deliberately do not reposition the ball: each mechanism
