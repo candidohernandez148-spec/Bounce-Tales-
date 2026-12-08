@@ -323,7 +323,9 @@ fn pars_are_reachable() {
 fn target_jump_hold(sim: &Sim, max_distance: f32) -> Option<u32> {
     sim.entities.iter().find_map(|e| {
         let (hold, needs_height) = match &e.kind {
-            EntityKind::Switch { on: false, .. } | EntityKind::Transformer { .. } => (6, false),
+            // Switches and form transformers are floor-contact targets:
+            // approach them without jumping over their activation area.
+            EntityKind::Switch { on: false, .. } | EntityKind::Transformer { .. } => (0, false),
             EntityKind::Pickup {
                 item: Item::Gem | Item::Egg | Item::Life,
                 ..
