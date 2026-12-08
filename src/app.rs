@@ -423,7 +423,8 @@ impl App {
                             sel: 0,
                             from_pause: false,
                         }),
-                        _ => self.start_fade(Action::Quit),
+                        "QUIT" => self.start_fade(Action::Quit),
+                        _ => {}
                     }
                 }
             }
@@ -850,6 +851,24 @@ mod tests {
 
     fn press(app: &mut App, keys: MenuKeys) {
         app.step(InputFrame::NONE, keys);
+    }
+
+    #[test]
+    fn android_back_from_world_map_returns_to_main_menu() {
+        let mut app = App::new();
+        app.screen = Screen::Map { sel: 2 };
+        press(&mut app, BACK);
+        assert_eq!(app.screen, Screen::Menu { sel: 0 });
+    }
+
+    #[test]
+    fn quit_menu_action_closes_the_app_after_fade() {
+        let mut app = App::new();
+        app.screen = Screen::Menu { sel: 3 };
+        press(&mut app, CONFIRM);
+        assert!(app.fade.is_some());
+        idle(&mut app, 2 * FADE);
+        assert!(app.quit);
     }
 
     #[test]
