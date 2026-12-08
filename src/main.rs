@@ -278,7 +278,18 @@ async fn main() {
     }
 
     loop {
-        if is_quit_requested() || app.quit {
+        if app.quit {
+            // On Android, returning from Macroquad's async main only ends
+            // the game future; the Activity/render thread can remain alive
+            // and show a black surface. Exit the app process after the QUIT
+            // fade has completed so Android closes the game completely.
+            #[cfg(target_os = "android")]
+            std::process::exit(0);
+
+            #[cfg(not(target_os = "android"))]
+            break;
+        }
+        if is_quit_requested() {
             break;
         }
         let pressed = |keys: &[KeyCode]| keys.iter().any(|&k| is_key_pressed(k));
