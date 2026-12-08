@@ -23,11 +23,11 @@ fn spanish_label(label: &str) -> &str {
     match label {
         "PLAY" => "JUGAR",
         "OPTIONS" => "OPCIONES",
-        "HOW TO PLAY" => "COMO JUGAR",
+        "COMO JUGAR" => "COMO JUGAR",
         "QUIT" => "SALIR",
         "RESUME" => "CONTINUAR",
         "RESTART LEVEL" => "REINICIAR NIVEL",
-        "WORLD MAP" => "MAPA MUNDIAL",
+        "MAPA MUNDIAL" => "MAPA MUNDIAL",
         "NO" => "NO",
         "YES" => "SI",
         "TRY AGAIN" => "REINTENTAR",
@@ -85,13 +85,13 @@ impl Renderer {
                 self.draw_backdrop(t);
                 let f = self.font();
                 draw_rectangle(16.0, 96.0, VIEW_W - 32.0, 52.0, DIM);
-                font::draw_centred(f, "ERASE ALL", VIEW_W / 2.0, 104.0, 2.0, RED);
-                font::draw_centred(f, "PROGRESS?", VIEW_W / 2.0, 124.0, 2.0, RED);
+                font::draw_centred(f, "BORRAR TODO", VIEW_W / 2.0, 104.0, 2.0, RED);
+                font::draw_centred(f, "PROGRESO?", VIEW_W / 2.0, 124.0, 2.0, RED);
                 self.draw_menu(app::CONFIRM_MENU, sel, 178.0, t);
             }
             Screen::Paused { sel } => {
                 draw_rectangle(0.0, 0.0, VIEW_W, VIEW_H, DIM);
-                font::draw_centred(self.font(), "PAUSED", VIEW_W / 2.0, 100.0, 3.0, GOLD);
+                font::draw_centred(self.font(), "PAUSA", VIEW_W / 2.0, 100.0, 3.0, GOLD);
                 self.draw_menu(app::PAUSE_MENU, sel, 160.0, t);
             }
             Screen::GameOver { sel } => {
@@ -276,7 +276,7 @@ impl Renderer {
 
         // Top bar: title and totals.
         draw_rectangle(0.0, 0.0, VIEW_W, top - 4.0, Color::new(0.0, 0.0, 0.0, 0.7));
-        font::draw_centred(f, "WORLD MAP", VIEW_W / 2.0, 6.0, 2.0, GOLD);
+        font::draw_centred(f, "MAPA MUNDIAL", VIEW_W / 2.0, 6.0, 2.0, GOLD);
         let eggs_total: u32 = app.levels.iter().map(|l| l.eggs_total).sum();
         let eggs_found: u32 = app
             .levels
@@ -318,28 +318,28 @@ impl Renderer {
         let rec = app.progress.get(&level.name);
         let line = if !app.unlocked(sel) && level.bonus {
             format!(
-                "FIND {} EGGS TO OPEN: {}/{}",
+                "REUNE {} HUEVOS PARA ABRIR: {}/{}",
                 game::BONUS_EGGS,
                 app.campaign_eggs(),
                 game::BONUS_EGGS
             )
         } else if !app.unlocked(sel) {
-            "LOCKED - FINISH THE LEVEL BEFORE".to_owned()
+            "BLOQUEADO - COMPLETA EL NIVEL ANTERIOR".to_owned()
         } else if rec.completed {
             format!(
-                "BEST {:06}  EGGS {}/{}  {}",
+                "MEJOR {:06}  HUEVOS {}/{}  {}",
                 rec.best_score,
                 rec.eggs,
                 level.eggs_total,
                 rec.best_seconds.map(game::format_time).unwrap_or_default()
             )
         } else {
-            format!("NEW!  EGGS 0/{}", level.eggs_total)
+            format!("NUEVO!  HUEVOS 0/{}", level.eggs_total)
         };
         font::draw_centred(f, &line, VIEW_W / 2.0, y + 22.0, 1.0, WHITE);
         font::draw_centred(
             f,
-            "SPACE PLAY   ESC BACK",
+            "ESPACIO JUGAR   ESC VOLVER",
             VIEW_W / 2.0,
             y + 38.0,
             1.0,
@@ -416,7 +416,7 @@ impl Renderer {
                 }
             }
         }
-        let hint = "UP DOWN CHOOSE  LEFT RIGHT CHANGE";
+        let hint = "ARRIBA ABAJO ELEGIR IZQ DER CAMBIAR";
         font::draw_centred(
             f,
             hint,
@@ -431,14 +431,14 @@ impl Renderer {
         let f = self.font();
         let (x, y, w, h) = (14.0, 40.0, VIEW_W - 28.0, 236.0);
         draw_rectangle(x, y, w, h, Color::new(0.0, 0.0, 0.0, 0.75));
-        font::draw_centred(f, "HOW TO PLAY", VIEW_W / 2.0, y + 10.0, 2.0, GOLD);
+        font::draw_centred(f, "COMO JUGAR", VIEW_W / 2.0, y + 10.0, 2.0, GOLD);
         let rows = [
             ("IZQ DER", "RODAR"),
             ("A D", "RODAR"),
             ("ARRIBA W ESPACIO", "SALTAR"),
             ("ESC P", "PAUSA"),
             ("M", "SONIDO SI/NO"),
-            ("- =", "MUSIC"),
+            ("- =", "MUSICA"),
             ("[ ]", "EFECTOS"),
         ];
         for (i, (keys, what)) in rows.iter().enumerate() {
@@ -447,10 +447,10 @@ impl Renderer {
             font::draw(f, what, vec2(x + 110.0, ry), 1.0, WHITE, true);
         }
         let tips = [
-            "COLLECT GEMS, FIND EGGS,",
-            "REACH THE EXIT.",
-            "STOMP CREATURES TO",
-            "FREE THEM. MIND THE SPIKES!",
+            "RECOGE GEMAS Y HUEVOS,",
+            "LLEGA A LA SALIDA.",
+            "PISA A LAS CRIATURAS",
+            "LIBERALAS. CUIDADO CON PINCHOS!",
         ];
         for (i, tip) in tips.iter().enumerate() {
             font::draw_centred(
