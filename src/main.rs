@@ -6,9 +6,9 @@ mod sound;
 
 use macroquad::prelude::*;
 
-use bounce_tales::app::{App, Hotkey, MenuKeys, UiEvent};
 #[cfg(target_os = "android")]
 use bounce_tales::app::Screen;
+use bounce_tales::app::{App, Hotkey, MenuKeys, UiEvent};
 use bounce_tales::audio::sfx::Sfx;
 use bounce_tales::cli::{self, CliError, Options};
 use bounce_tales::replay::Replay;
