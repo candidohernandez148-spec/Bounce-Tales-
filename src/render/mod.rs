@@ -820,6 +820,35 @@ impl Renderer {
         }
     }
 
+
+    /// On-screen controls for Android touch input, drawn over the game.
+    #[cfg(target_os = "android")]
+    pub fn draw_touch_controls(&self, input: bounce_tales::sim::InputFrame) {
+        set_camera(&self.screen_camera);
+        let button = |x: f32, label: &str, active: bool| {
+            let fill = if active {
+                Color::new(0.95, 0.72, 0.22, 0.72)
+            } else {
+                Color::new(0.04, 0.05, 0.08, 0.42)
+            };
+            draw_circle(x, 282.0, 23.0, fill);
+            draw_circle_lines(x, 282.0, 23.0, 2.0, Color::new(1.0, 1.0, 1.0, 0.62));
+            font::draw_centred(
+                &self.sprites.font,
+                label,
+                x,
+                276.0,
+                if label == "JUMP" { 1.0 } else { 2.0 },
+                WHITE,
+            );
+        };
+        button(38.0, "<", input.left);
+        button(96.0, ">", input.right);
+        button(198.0, "JUMP", input.jump);
+        draw_circle(220.0, 28.0, 12.0, Color::new(0.0, 0.0, 0.0, 0.48));
+        font::draw_centred(&self.sprites.font, "II", 220.0, 24.0, 1.0, WHITE);
+    }
+
     /// Scales the game target onto the window.
     pub fn present(&self) {
         set_default_camera();

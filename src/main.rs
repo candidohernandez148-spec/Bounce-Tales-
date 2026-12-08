@@ -58,6 +58,40 @@ fn window_conf() -> Conf {
     }
 }
 
+
+#[cfg(target_os = "android")]
+fn android_touch_points() -> Vec<(f32, f32, TouchPhase)> {
+    let (window_w, window_h) = (screen_width(), screen_height());
+    let (offset_x, offset_y, scale) = letterbox(window_w, window_h);
+    touches_local()
+        .into_iter()
+        .map(|touch| {
+            let x = (touch.position.x + 1.0) * 0.5 * window_w;
+            let y = (touch.position.y + 1.0) * 0.5 * window_h;
+            ((x - offset_x) / scale, (y - offset_y) / scale, touch.phase)
+        })
+        .collect()
+}
+
+#[cfg(target_os = "android")]
+fn android_touch_input() -> (InputFrame, MenuKeys) {
+    let mut input = InputFrame::NONE;
+    let mut keys = MenuKeys::NONE;
+    for (x, y, phase) in android_touch_points() {
+        if phase == TouchPhase::Started {
+            if y < 42.0 && x < 42.0 {
+                keys.back = true;
+            } else {
+                keys.confirm = true;
+            }
+        }
+        input.left |= (12.0..=64.0).contains(&x) && (254.0..=310.0).contains(&y);
+        input.right |= (70.0..=122.0).contains(&x) && (254.0..=310.0).contains(&y);
+        input.jump |= (172.0..=228.0).contains(&x) && (254.0..=310.0).contains(&y);
+    }
+    (input, keys)
+}
+
 fn keyboard_input() -> InputFrame {
     let any = |keys: &[KeyCode]| keys.iter().any(|&k| is_key_down(k));
     InputFrame {
@@ -193,7 +227,20 @@ async fn main() {
             Some(_) => 1,
             None => clock.advance(get_frame_time()),
         };
-        let live = keyboard_input();
+        let mut live = keyboard_input();
+        #[cfg(target_os = "android")]
+        {
+            let (touch, touch_keys) = android_touch_input();
+            live.left |= touch.left;
+            live.right |= touch.right;
+            live.jump |= touch.jump;
+            pending.up |= touch_keys.up;
+            pending.down |= touch_keys.down;
+            pending.left |= touch_keys.left;
+            pending.right |= touch_keys.right;
+            pending.confirm |= touch_keys.confirm;
+            pending.back |= touch_keys.back;
+        }
         for _ in 0..steps {
             let input = match &replay {
                 Some(r) => r.input_at(step_count),
@@ -258,6 +305,10 @@ async fn main() {
             _ => {}
         }
         renderer.draw_screens(&app);
+        #[cfg(target_os = "android")]
+        if app.screen == bounce_tales::app::Screen::Playing {
+            renderer.draw_touch_controls(live);
+        }
         if let Some((msg, frames)) = &mut toast {
             renderer.draw_toast(msg);
             *frames -= 1;
