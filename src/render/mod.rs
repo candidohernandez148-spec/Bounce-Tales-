@@ -95,6 +95,7 @@ const LETTERBOX: Color = Color::new(0.05, 0.05, 0.07, 1.0);
 
 /// Where the game image goes on the window: largest whole-number scale that
 /// fits, centred. Returns (x, y, scale) in window pixels.
+#[cfg(test)]
 pub fn letterbox(window_w: f32, window_h: f32) -> (f32, f32, f32) {
     let scale = (window_w / SCREEN_W as f32)
         .min(window_h / SCREEN_H as f32)
