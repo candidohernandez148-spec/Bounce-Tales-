@@ -58,7 +58,6 @@ fn window_conf() -> Conf {
     }
 }
 
-
 #[cfg(target_os = "android")]
 fn android_touch_points() -> Vec<(f32, f32, TouchPhase)> {
     let (window_w, window_h) = (screen_width(), screen_height());
