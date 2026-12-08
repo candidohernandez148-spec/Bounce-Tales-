@@ -159,6 +159,7 @@ fn android_apply_tap(app: &App, x: f32, y: f32, keys: &mut MenuKeys) {
     }
 }
 
+#[cfg(any(target_os = "android", test))]
 fn is_android_back_swipe(start_x: f32, start_y: f32, x: f32, y: f32) -> bool {
     let dx = x - start_x;
     let dy = y - start_y;
