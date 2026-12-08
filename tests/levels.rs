@@ -718,7 +718,7 @@ fn run_spawn_mechanic_route(
         }
         let ball = sim.ball.pos;
         let target_jump = sim.entities.iter().any(|e| {
-            let target = match e.kind {
+            let target = match &e.kind {
                 EntityKind::Switch { .. } | EntityKind::Transformer { .. } => Some(e.centre()),
                 _ => None,
             };
