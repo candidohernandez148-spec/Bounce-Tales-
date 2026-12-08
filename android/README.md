@@ -20,10 +20,12 @@ export ANDROID_HOME="$HOME/Android/Sdk"
 export NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
 rustup toolchain install 1.95.0
 rustup target add --toolchain 1.95.0 aarch64-linux-android armv7-linux-androideabi
-cargo +1.95.0 install --git https://github.com/hoklims/cargo-quad-apk --locked
+cargo +1.95.0 install --git https://github.com/hoklims/cargo-quad-apk --locked cargo-quad-apk
 cargo +1.95.0 quad-apk build --release --bin bounce_tales
 ```
 
+The explicit `cargo-quad-apk` package selector is required because the upstream
+fork repository also contains a second binary package.
 The APK is written under `target/android-artifacts/release/apk/`.
 GitHub Actions builds the same targets and uploads the artifact as
 `bounce-tales-android-apk`.
