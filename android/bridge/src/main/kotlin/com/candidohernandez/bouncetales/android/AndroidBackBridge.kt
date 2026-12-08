@@ -2,11 +2,15 @@ package com.candidohernandez.bouncetales.android
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.Application
+import android.content.DialogInterface
 import android.content.Intent
 import android.os.Build
+import android.os.Bundle
 import android.os.SystemClock
 import android.util.Log
 import android.view.KeyEvent
+import android.view.View
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -15,9 +19,8 @@ import java.util.Locale
 /**
  * On-device diagnostics for the standalone Debug APK.
  *
- * Java/Kotlin uncaught exceptions are saved with their stack trace. A session
- * marker also lets the next launch report that the previous process ended
- * without a clean Activity shutdown (including native-process crashes).
+ * Uses explicit listener classes instead of Kotlin SAM/lambda conversion so
+ * Android 8-13 never has to resolve LambdaMetafactory during Activity startup.
  */
 object AndroidBackBridge {
     private const val TAG = "BounceTales"
@@ -30,10 +33,13 @@ object AndroidBackBridge {
     fun registerBackCallback(activity: Activity) {
         if (Build.VERSION.SDK_INT >= 33) {
             activity.onBackInvokedDispatcher.registerOnBackInvokedCallback(
-                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT
-            ) {
-                dispatchBack(activity)
-            }
+                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                object : android.window.OnBackInvokedCallback {
+                    override fun onBackInvoked() {
+                        dispatchBack(activity)
+                    }
+                }
+            )
         }
     }
 
@@ -62,14 +68,16 @@ object AndroidBackBridge {
         marker.writeText("started=${timestamp()}\n")
 
         val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
-        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
-            append(logFile, "EXCEPCIÓN NO CONTROLADA en ${thread.name}: ${error.stackTraceToString()}")
-            Log.e(TAG, "Uncaught exception", error)
-            previousHandler?.uncaughtException(thread, error)
-        }
+        Thread.setDefaultUncaughtExceptionHandler(object : Thread.UncaughtExceptionHandler {
+            override fun uncaughtException(thread: Thread, error: Throwable) {
+                append(logFile, "EXCEPCIÓN NO CONTROLADA en ${thread.name}: ${error.stackTraceToString()}")
+                Log.e(TAG, "Uncaught exception", error)
+                previousHandler?.uncaughtException(thread, error)
+            }
+        })
 
-        activity.application.registerActivityLifecycleCallbacks(object : android.app.Application.ActivityLifecycleCallbacks {
-            override fun onActivityCreated(a: Activity, state: android.os.Bundle?) {
+        activity.application.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
+            override fun onActivityCreated(a: Activity, state: Bundle?) {
                 if (a === activity) append(logFile, "Activity creada")
             }
             override fun onActivityStarted(a: Activity) {
@@ -84,7 +92,7 @@ object AndroidBackBridge {
             override fun onActivityStopped(a: Activity) {
                 if (a === activity) append(logFile, "Activity detenida")
             }
-            override fun onActivitySaveInstanceState(a: Activity, state: android.os.Bundle) = Unit
+            override fun onActivitySaveInstanceState(a: Activity, state: Bundle) = Unit
             override fun onActivityDestroyed(a: Activity) {
                 if (a === activity) {
                     append(logFile, "Activity destruida; finishing=${a.isFinishing}")
@@ -97,35 +105,46 @@ object AndroidBackBridge {
         })
 
         if (previousSessionWasActive && activity.packageName.endsWith(".debug")) {
-            activity.window.decorView.post {
-                if (!activity.isFinishing && !activity.isDestroyed) {
-                    AlertDialog.Builder(activity)
-                        .setTitle("Diagnóstico de Bounce Tales")
-                        .setMessage("La sesión anterior terminó inesperadamente o fue cerrada por Android. Se guardó un informe local. Puedes compartirlo para investigar el problema.")
-                        .setPositiveButton("Compartir informe") { _, _ -> shareReport(activity, logFile) }
-                        .setNegativeButton("Continuar", null)
-                        .setNeutralButton("Ver informe") { _, _ ->
-                            val report = logFile.takeIf { it.exists() }?.readText().orEmpty()
-                            AlertDialog.Builder(activity)
-                                .setTitle("Informe de diagnóstico")
-                                .setMessage(report.takeLast(12000).ifBlank { "No hay datos de diagnóstico." })
-                                .setPositiveButton("Compartir") { _, _ -> shareReport(activity, logFile) }
-                                .setNegativeButton("Cerrar", null)
-                                .show()
-                        }
-                        .show()
+            activity.window.decorView.post(object : Runnable {
+                override fun run() {
+                    if (!activity.isFinishing && !activity.isDestroyed) {
+                        AlertDialog.Builder(activity)
+                            .setTitle("Diagnóstico de Bounce Tales")
+                            .setMessage("La sesión anterior terminó inesperadamente o fue cerrada por Android. Se guardó un informe local. Puedes compartirlo para investigar el problema.")
+                            .setPositiveButton("Compartir informe", object : DialogInterface.OnClickListener {
+                                override fun onClick(dialog: DialogInterface, which: Int) {
+                                    shareReport(activity, logFile)
+                                }
+                            })
+                            .setNegativeButton("Continuar", null)
+                            .setNeutralButton("Ver informe", object : DialogInterface.OnClickListener {
+                                override fun onClick(dialog: DialogInterface, which: Int) {
+                                    val report = if (logFile.exists()) logFile.readText() else ""
+                                    AlertDialog.Builder(activity)
+                                        .setTitle("Informe de diagnóstico")
+                                        .setMessage(report.takeLast(12000).ifBlank { "No hay datos de diagnóstico." })
+                                        .setPositiveButton("Compartir", object : DialogInterface.OnClickListener {
+                                            override fun onClick(dialog: DialogInterface, which: Int) {
+                                                shareReport(activity, logFile)
+                                            }
+                                        })
+                                        .setNegativeButton("Cerrar", null)
+                                        .show()
+                                }
+                            })
+                            .show()
+                    }
                 }
-            }
+            })
         }
     }
 
     private fun shareReport(activity: Activity, file: File) {
-        val report = file.takeIf { it.exists() }?.readText().orEmpty()
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Informe de diagnóstico - Bounce Tales")
-            putExtra(Intent.EXTRA_TEXT, report.ifBlank { "No hay datos de diagnóstico guardados." })
-        }
+        val report = if (file.exists()) file.readText() else ""
+        val intent = Intent(Intent.ACTION_SEND)
+        intent.type = "text/plain"
+        intent.putExtra(Intent.EXTRA_SUBJECT, "Informe de diagnóstico - Bounce Tales")
+        intent.putExtra(Intent.EXTRA_TEXT, report.ifBlank { "No hay datos de diagnóstico guardados." })
         activity.startActivity(Intent.createChooser(intent, "Compartir informe de Bounce Tales"))
     }
 
