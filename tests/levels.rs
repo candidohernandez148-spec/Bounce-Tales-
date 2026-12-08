@@ -782,8 +782,8 @@ fn continuation_wheel_can_be_boarded_from_spawn() {
         if sim.exit_reached {
             break;
         }
-        let near_wheel = (300.0..390.0).contains(&sim.ball.pos.x);
-        let jump = near_wheel && sim.ball.grounded && tick % 24 < 2;
+        let near_wheel = (360.0..470.0).contains(&sim.ball.pos.x);
+        let jump = near_wheel;
         sim.step(inp(false, true, jump));
         boarded |= sim.riding.is_some();
     }
