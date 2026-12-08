@@ -671,7 +671,7 @@ impl Renderer {
             _ => None,
         }) {
             use bounce_tales::sim::boss::BOSS_HP;
-            let label = "HYPNO CUBE";
+            let label = "CUBO HIPNOTICO";
             let w = font::width(label, 1.0);
             let x = (VIEW_W - w - 4.0 - BOSS_HP as f32 * 10.0) / 2.0;
             font::draw(
@@ -701,7 +701,7 @@ impl Renderer {
             draw_rectangle(bx, by, w, h, Color::new(0.0, 0.0, 0.0, 0.7));
             font::draw_centred(
                 font_atlas,
-                "GAME OVER",
+                "FIN DEL JUEGO",
                 VIEW_W / 2.0,
                 by + (h - font::HEIGHT * 2.0) / 2.0,
                 2.0,
@@ -721,22 +721,22 @@ impl Renderer {
             Mode::Results { result: r, ticks } => {
                 let (x, y, w, h) = (20.0, 60.0, VIEW_W - 40.0, 190.0);
                 draw_rectangle(x, y, w, h, dim);
-                font::draw_centred(f, "LEVEL", VIEW_W / 2.0, y + 12.0, 2.0, gold);
-                font::draw_centred(f, "COMPLETE!", VIEW_W / 2.0, y + 32.0, 2.0, gold);
+                font::draw_centred(f, "NIVEL", VIEW_W / 2.0, y + 12.0, 2.0, gold);
+                font::draw_centred(f, "COMPLETADO!", VIEW_W / 2.0, y + 32.0, 2.0, gold);
                 let lines = [
                     (
-                        "TIME",
+                        "TIEMPO",
                         format!(
                             "{} / {}",
                             game::format_time(r.seconds),
                             game::format_time(r.par_seconds)
                         ),
                     ),
-                    ("GEMS", format!("{}/{}", r.gems, r.gems_total)),
-                    ("EGGS", format!("{}/{}", r.eggs, r.eggs_total)),
-                    ("TIME BONUS", r.time_bonus.to_string()),
-                    ("EGG BONUS", r.egg_bonus.to_string()),
-                    ("SCORE", format!("{:06}", r.score)),
+                    ("GEMAS", format!("{}/{}", r.gems, r.gems_total)),
+                    ("HUEVOS", format!("{}/{}", r.eggs, r.eggs_total)),
+                    ("BONO TIEMPO", r.time_bonus.to_string()),
+                    ("BONO HUEVOS", r.egg_bonus.to_string()),
+                    ("PUNTOS", format!("{:06}", r.score)),
                 ];
                 // Lines appear one after another.
                 let shown = (*ticks / REVEAL_STEP) as usize;
@@ -748,12 +748,12 @@ impl Renderer {
                     font::draw(f, value, vec2(vx, ly), 1.0, color, true);
                 }
                 if *ticks >= game::CONTINUE_AFTER && (*ticks / 20) % 2 == 0 {
-                    font::draw_centred(f, "PRESS JUMP", VIEW_W / 2.0, y + h - 16.0, 1.0, WHITE);
+                    font::draw_centred(f, "PULSA SALTAR", VIEW_W / 2.0, y + h - 16.0, 1.0, WHITE);
                 }
             }
             Mode::Finished { ticks } => {
                 draw_rectangle(0.0, 0.0, VIEW_W, VIEW_H, dim);
-                font::draw_centred(f, "WELL DONE!", VIEW_W / 2.0, 90.0, 2.0, gold);
+                font::draw_centred(f, "MUY BIEN!", VIEW_W / 2.0, 90.0, 2.0, gold);
                 let (eggs, total) = g.eggs_found();
                 font::draw_centred(
                     f,
@@ -772,7 +772,7 @@ impl Renderer {
                     WHITE,
                 );
                 if *ticks >= game::CONTINUE_AFTER && (*ticks / 20) % 2 == 0 {
-                    font::draw_centred(f, "PRESS JUMP", VIEW_W / 2.0, 220.0, 1.0, WHITE);
+                    font::draw_centred(f, "PULSA SALTAR", VIEW_W / 2.0, 220.0, 1.0, WHITE);
                 }
             }
         }
@@ -837,13 +837,13 @@ impl Renderer {
                 label,
                 x,
                 276.0,
-                if label == "JUMP" { 1.0 } else { 2.0 },
+                if label == "SALTAR" { 1.0 } else { 2.0 },
                 WHITE,
             );
         };
         button(38.0, "<", input.left);
         button(96.0, ">", input.right);
-        button(198.0, "JUMP", input.jump);
+        button(198.0, "SALTAR", input.jump);
         draw_circle(220.0, 28.0, 12.0, Color::new(0.0, 0.0, 0.0, 0.48));
         font::draw_centred(&self.sprites.font, "II", 220.0, 24.0, 1.0, WHITE);
     }
