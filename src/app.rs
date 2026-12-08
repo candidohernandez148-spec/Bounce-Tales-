@@ -536,12 +536,7 @@ impl App {
         match item {
             OptionItem::Music => level(v.music),
             OptionItem::Sound => level(v.sfx),
-            OptionItem::Fullscreen => if self.settings.fullscreen {
-                "SI"
-            } else {
-                "NO"
-            }
-            .into(),
+            OptionItem::Fullscreen => if self.settings.fullscreen { "SI" } else { "NO" }.into(),
             OptionItem::Reset | OptionItem::Back => String::new(),
         }
     }
@@ -598,7 +593,12 @@ impl App {
         match key {
             Hotkey::Mute => {
                 v.muted = !v.muted;
-                if v.muted { "SONIDO APAGADO" } else { "SONIDO ACTIVADO" }.into()
+                if v.muted {
+                    "SONIDO APAGADO"
+                } else {
+                    "SONIDO ACTIVADO"
+                }
+                .into()
             }
             Hotkey::MusicDown | Hotkey::MusicUp => {
                 Volume::nudge(&mut v.music, key == Hotkey::MusicUp);
@@ -614,11 +614,7 @@ impl App {
                 self.settings.fullscreen = !self.settings.fullscreen;
                 format!(
                     "PANTALLA COMPLETA {}",
-                    if self.settings.fullscreen {
-                        "SI"
-                    } else {
-                        "NO"
-                    }
+                    if self.settings.fullscreen { "SI" } else { "NO" }
                 )
             }
         }
