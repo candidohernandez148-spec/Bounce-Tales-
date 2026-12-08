@@ -83,7 +83,10 @@ pub fn scene(name: &str) -> Option<Vec<Panel>> {
                 Cave,
                 "EL RASTRO DE ESPIRALES LLEVA A CUEVAS OSCURAS Y HUMEDAS.",
             ),
-            p(Cave, "CUIDADO CON EL AGUA Y LAS ROCAS. SIGUE EL RESPLANDOR!"),
+            p(
+                Cave,
+                "CUIDADO CON EL AGUA Y LAS ROCAS. SIGUE EL RESPLANDOR!",
+            ),
         ],
         "world_castle" => vec![p(
             Castle,
@@ -105,10 +108,7 @@ pub fn scene(name: &str) -> Option<Vec<Panel>> {
                 Celebration,
                 "EL HECHIZO SE ROMPIO. TODAS LAS CRIATURAS DESPERTARON FELICES.",
             ),
-            p(
-                Celebration,
-                "Y BOUNCE? SIGUE BOTANDO, POR SUPUESTO. FIN.",
-            ),
+            p(Celebration, "Y BOUNCE? SIGUE BOTANDO, POR SUPUESTO. FIN."),
             p(
                 Credits,
                 "BOUNCE TALES - UNA RECREACION DE FANS. HECHO CON RUST Y MACROQUAD. GRACIAS POR JUGAR!",
