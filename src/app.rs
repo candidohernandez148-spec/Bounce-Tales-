@@ -40,6 +40,8 @@ pub struct MenuKeys {
     pub confirm: bool,
     /// Esc: pause / resume / go back.
     pub back: bool,
+    /// Direct menu-row selection from a touchscreen tap.
+    pub menu_select: Option<usize>,
     /// Direct level-node selection from a touchscreen tap.
     pub map_select: Option<usize>,
 }
@@ -52,6 +54,7 @@ impl MenuKeys {
         right: false,
         confirm: false,
         back: false,
+        menu_select: None,
         map_select: None,
     };
 }
@@ -744,7 +747,13 @@ impl App {
     }
 
     fn navigate(&mut self, sel: usize, len: usize, keys: MenuKeys) -> usize {
-        if keys.up {
+        if let Some(index) = keys.menu_select {
+            let next = index.min(len.saturating_sub(1));
+            if next != sel {
+                self.ui_events.push(UiEvent::Move);
+            }
+            next
+        } else if keys.up {
             self.ui_events.push(UiEvent::Move);
             (sel + len - 1) % len
         } else if keys.down {
