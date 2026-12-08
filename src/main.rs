@@ -478,11 +478,21 @@ async fn main() {
         }
     }
 
-    // Ask Miniquad to close its native Android window/activity through its
-    // supported shutdown path. Do not call process::exit here: that bypasses
-    // Activity.onDestroy and leaves the diagnostic session marker behind.
+    // Finish the Android Activity explicitly before stopping Miniquad.
+    // order_quit() alone only shuts down Miniquad's native window loop and can
+    // leave the Java Activity/task visible as a black card in Android Recents.
+    // Do not call process::exit here: it bypasses Activity.onDestroy.
     #[cfg(target_os = "android")]
     if app.quit {
+        unsafe {
+            let env = miniquad::native::android::attach_jni_env();
+            miniquad::native::android::ndk_utils::call_void_method!(
+                env,
+                miniquad::native::android::ACTIVITY,
+                "finishGame",
+                "()V"
+            );
+        }
         macroquad::window::miniquad::window::order_quit();
     }
 }
