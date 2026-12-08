@@ -344,9 +344,12 @@ fn continuation_maps_are_distinct_and_key_mechanics_are_present() {
     for n in 16..=30 {
         let name = format!("ch{n:02}");
         let level = Level::load(&name).unwrap();
-        let layout: Vec<_> = (0..level.map.height as i32)
-            .flat_map(|y| (0..level.map.width as i32).map(move |x| level.map.get(x, y)))
-            .collect();
+        let mut layout = Vec::with_capacity(level.map.width * level.map.height);
+        for y in 0..level.map.height as i32 {
+            for x in 0..level.map.width as i32 {
+                layout.push(level.map.get(x, y));
+            }
+        }
         assert!(
             !layouts.contains(&layout),
             "{name} reuses another continuation map's collision layout"
@@ -374,9 +377,13 @@ fn continuation_maps_are_distinct_and_key_mechanics_are_present() {
     );
 
     let flooded = Level::load("ch29").unwrap();
-    let water_cells = (0..flooded.map.height as i32)
-        .flat_map(|y| (0..flooded.map.width as i32).map(move |x| flooded.map.flags(x, y)))
-        .filter(|flags| flags & bounce_tales::sim::map::flags::WATER != 0)
-        .count();
+    let mut water_cells = 0;
+    for y in 0..flooded.map.height as i32 {
+        for x in 0..flooded.map.width as i32 {
+            if flooded.map.flags(x, y) & bounce_tales::sim::map::flags::WATER != 0 {
+                water_cells += 1;
+            }
+        }
+    }
     assert!(water_cells >= 12, "Flooded Passage needs a real pool, got {water_cells} water cells");
 }
