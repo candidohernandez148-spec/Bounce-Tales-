@@ -1,7 +1,7 @@
-# Bounce Tales (Rust) — 40-Step Build Plan
+# Bounce Tales — Plan de desarrollo Android
 
-## Context
-Goal: recreate the 2008 Nokia game **Bounce Tales** (red ball, Hypno Cube villain) as a native Linux game in Rust, built over **40 prompts**. Each prompt does one focused step and tests it; the user reviews and commits. The repo is currently a bare `cargo new` (`Cargo.toml`, `src/main.rs`), with Rust 1.99 installed.
+## Contexto
+El objetivo actual es mantener **Bounce Tales exclusivamente para Android**, usando Rust + Macroquad/Miniquad y el puente Kotlin ya integrado. La distribución de escritorio/Linux/macOS/Windows quedó fuera del alcance: las referencias históricas a esos empaquetados se conservan únicamente como registro, no como objetivos activos. La compilación instalable se realiza como APK para ARM64 y ARMv7 mediante GitHub Actions.
 
 Gameplay is copied as closely as possible. All art, audio and level files are **our own originals** in the same style, so the repo is safe to share.
 
@@ -22,7 +22,7 @@ Gameplay is copied as closely as possible. All art, audio and level files are **
 | Git | **You commit, not me.** At the end of each step I leave the changes uncommitted and give you a ready-to-paste commit message (`step NN: <title>` + short body). Branch rename `master` → `main` is your command to run too (`git branch -m master main`) |
 | Plan tracking | `PLAN.md` in the repo with checkboxes + a progress log |
 | Ship | Release binary with all assets embedded (`include_bytes!`) |
-| Distribution | GitHub Actions: CI on every push/PR (Linux, Windows, macOS); tags `v*` publish a GitHub Release with a `.deb`, a Windows installer `.exe` + portable zip, a universal macOS `.dmg` and `SHA256SUMS.txt`. Unsigned for now (README explains the SmartScreen / Gatekeeper warnings) |
+| Distribución | APK Android firmado, ARM64 + ARMv7, compilado por GitHub Actions. No se publican paquetes de escritorio. |
 
 ## Architecture (set up in steps 1–2, kept throughout)
 ```
