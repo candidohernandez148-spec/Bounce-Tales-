@@ -82,18 +82,6 @@ fn android_apply_tap(app: &App, x: f32, y: f32, keys: &mut MenuKeys) {
         return;
     }
 
-    // Permanent, generous touch targets for moving through every menu.
-    if (258.0..=310.0).contains(&y) {
-        if (16.0..=78.0).contains(&x) {
-            keys.up = true;
-            return;
-        }
-        if (162.0..=224.0).contains(&x) {
-            keys.down = true;
-            return;
-        }
-    }
-
     let select_row = |start: f32, count: usize, line: f32, keys: &mut MenuKeys| {
         let index = ((y - start + line * 0.5) / line).floor() as isize;
         if (24.0..=216.0).contains(&x)
@@ -113,13 +101,26 @@ fn android_apply_tap(app: &App, x: f32, y: f32, keys: &mut MenuKeys) {
         Screen::GameOver { .. } => select_row(196.0, 2, 22.0, keys),
         Screen::ConfirmReset { .. } => select_row(178.0, 2, 22.0, keys),
         Screen::Options { from_pause, .. } => {
-            let count = App::option_items(from_pause).len();
-            select_row(112.0, count, 26.0, keys);
-            if (112.0..112.0 + count as f32 * 26.0).contains(&y) && (100.0..=216.0).contains(&x) {
-                if x < 158.0 {
-                    keys.left = true;
-                } else {
-                    keys.right = true;
+            let items = App::option_items(from_pause);
+            let index = ((y - 112.0 + 13.0) / 26.0).floor() as isize;
+            if (20.0..=220.0).contains(&x)
+                && y >= 102.0
+                && y < 112.0 + items.len() as f32 * 26.0
+                && index >= 0
+                && (index as usize) < items.len()
+            {
+                let index = index as usize;
+                keys.menu_select = Some(index);
+                match items[index] {
+                    bounce_tales::app::OptionItem::Music
+                    | bounce_tales::app::OptionItem::Sound => {
+                        if x < 120.0 {
+                            keys.left = true;
+                        } else {
+                            keys.right = true;
+                        }
+                    }
+                    _ => keys.confirm = true,
                 }
             }
         }
