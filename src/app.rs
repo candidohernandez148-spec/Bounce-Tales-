@@ -98,11 +98,11 @@ pub enum OptionItem {
 impl OptionItem {
     pub fn label(self) -> &'static str {
         match self {
-            OptionItem::Music => "MUSIC",
-            OptionItem::Sound => "SOUND",
-            OptionItem::Fullscreen => "FULLSCREEN",
-            OptionItem::Reset => "RESET PROGRESS",
-            OptionItem::Back => "BACK",
+            OptionItem::Music => "MUSICA",
+            OptionItem::Sound => "SONIDO",
+            OptionItem::Fullscreen => "PANTALLA COMPLETA",
+            OptionItem::Reset => "BORRAR PROGRESO",
+            OptionItem::Back => "VOLVER",
         }
     }
 }
@@ -528,7 +528,7 @@ impl App {
         let v = &self.settings.volume;
         let level = |l: u8| {
             if v.muted {
-                "MUTED".to_owned()
+                "SILENCIADO".to_owned()
             } else {
                 format!("{l}/{}", Volume::MAX)
             }
@@ -598,22 +598,22 @@ impl App {
         match key {
             Hotkey::Mute => {
                 v.muted = !v.muted;
-                if v.muted { "SOUND OFF" } else { "SOUND ON" }.into()
+                if v.muted { "SONIDO APAGADO" } else { "SONIDO ACTIVADO" }.into()
             }
             Hotkey::MusicDown | Hotkey::MusicUp => {
                 Volume::nudge(&mut v.music, key == Hotkey::MusicUp);
                 v.muted = false;
-                format!("MUSIC {}/{}", v.music, Volume::MAX)
+                format!("MUSICA {}/{}", v.music, Volume::MAX)
             }
             Hotkey::SfxDown | Hotkey::SfxUp => {
                 Volume::nudge(&mut v.sfx, key == Hotkey::SfxUp);
                 v.muted = false;
-                format!("SOUND {}/{}", v.sfx, Volume::MAX)
+                format!("SONIDO {}/{}", v.sfx, Volume::MAX)
             }
             Hotkey::Fullscreen => {
                 self.settings.fullscreen = !self.settings.fullscreen;
                 format!(
-                    "FULLSCREEN {}",
+                    "PANTALLA COMPLETA {}",
                     if self.settings.fullscreen {
                         "ON"
                     } else {
