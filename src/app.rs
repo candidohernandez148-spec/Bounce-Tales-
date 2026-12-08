@@ -636,15 +636,18 @@ impl App {
         }
         let last = self.levels.len().saturating_sub(1);
         // The path climbs: up/right go on, down/left go back.
-        let next = keys.map_select.map(|index| index.min(last)).unwrap_or_else(|| {
-            if keys.up || keys.right {
-                (sel + 1).min(last)
-            } else if keys.down || keys.left {
-                sel.saturating_sub(1)
-            } else {
-                sel
-            }
-        });
+        let next = keys
+            .map_select
+            .map(|index| index.min(last))
+            .unwrap_or_else(|| {
+                if keys.up || keys.right {
+                    (sel + 1).min(last)
+                } else if keys.down || keys.left {
+                    sel.saturating_sub(1)
+                } else {
+                    sel
+                }
+            });
         if next != sel {
             self.ui_events.push(UiEvent::Move);
             self.screen = Screen::Map { sel: next };
@@ -877,7 +880,11 @@ mod tests {
         let target = app.levels.len().saturating_sub(1);
         app.step(
             InputFrame::NONE,
-            MenuKeys { map_select: Some(target), confirm: true, ..MenuKeys::NONE },
+            MenuKeys {
+                map_select: Some(target),
+                confirm: true,
+                ..MenuKeys::NONE
+            },
         );
         assert_eq!(app.screen, Screen::Map { sel: target });
         assert!(app.fade.is_some());
