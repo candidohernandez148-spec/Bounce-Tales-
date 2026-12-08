@@ -333,9 +333,7 @@ fn target_jump_hold(sim: &Sim, max_distance: f32) -> Option<u32> {
         };
         let centre = e.centre();
         let dx = centre.x - sim.ball.pos.x;
-        (dx >= 8.0
-            && dx <= max_distance
-            && (!needs_height || centre.y < sim.ball.pos.y - 8.0))
+        (dx >= 8.0 && dx <= max_distance && (!needs_height || centre.y < sim.ball.pos.y - 8.0))
             .then_some(hold)
     })
 }
