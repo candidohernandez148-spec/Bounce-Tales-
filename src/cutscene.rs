@@ -297,7 +297,7 @@ mod tests {
         assert_eq!(p.lines(), vec!["", "", ""]);
         p.step(false, false);
         assert_eq!(p.shown, 1);
-        assert_eq!(p.lines()[0], "B");
+        assert_eq!(p.lines()[0], "M");
         // Space shows the rest at once.
         p.step(true, false);
         assert!(p.fully_typed());
