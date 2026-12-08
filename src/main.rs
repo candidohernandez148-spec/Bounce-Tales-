@@ -104,8 +104,8 @@ fn android_touch_input(app: &App) -> (InputFrame, MenuKeys) {
                     Screen::Options { sel, from_pause } => {
                         let count = App::option_items(from_pause).len();
                         select_row(112.0, count, 26.0, sel, &mut keys);
-                        if y >= 102.0 && y <= 102.0 + count as f32 * 26.0 {
-                            if x < 120.0 { keys.left = true; }
+                        if (112.0..=164.0).contains(&y) && (100.0..=205.0).contains(&x) {
+                            if x < 150.0 { keys.left = true; }
                             else { keys.right = true; }
                         }
                     }
