@@ -454,3 +454,58 @@ fn continuation_maps_are_distinct_and_key_mechanics_are_present() {
         "Flooded Passage needs a real pool, got {water_cells} water cells"
     );
 }
+
+/// Drives across the map, turns back through the middle, then reaches the
+/// exit again. Jump pulses vary by strategy; deaths are allowed, as they
+/// would be in a real playthrough, but the simulation must remain recoverable.
+fn run_exploration_route(name: &str, jump_period: u32, jump_hold: u32) -> (Sim, f32, f32) {
+    let mut sim = Sim::with_level(Level::load(name).unwrap());
+    let width = sim.level.map.width as f32 * 16.0;
+    let mut far_edge = false;
+    let mut returned = false;
+    let mut jump_left = 0;
+    let mut min_x = sim.ball.pos.x;
+    let mut max_x = sim.ball.pos.x;
+
+    for tick in 0..6000 {
+        if sim.exit_reached {
+            break;
+        }
+        min_x = min_x.min(sim.ball.pos.x);
+        max_x = max_x.max(sim.ball.pos.x);
+
+        if !far_edge && sim.ball.pos.x >= width * 0.72 {
+            far_edge = true;
+        }
+        if far_edge && !returned && sim.ball.pos.x <= width * 0.28 {
+            returned = true;
+        }
+
+        if sim.ball.grounded && tick % jump_period == 0 {
+            jump_left = jump_hold;
+        }
+        let jump = jump_left > 0;
+        jump_left = jump_left.saturating_sub(1);
+        let right = !far_edge || returned;
+        let left = far_edge && !returned;
+        sim.step(inp(left, right, jump));
+    }
+    (sim, min_x, max_x)
+}
+
+/// Multiple full-map traversals use different jump rhythms and reverse
+/// direction mid-level. This tests more than a single straight-line replay.
+#[test]
+fn continuation_maps_support_multiple_full_map_play_styles() {
+    let strategies = [(47, 2), (73, 5), (109, 9)];
+    for n in 16..=30 {
+        let name = format!("ch{n:02}");
+        for (period, hold) in strategies {
+            let (sim, min_x, max_x) = run_exploration_route(&name, period, hold);
+            let width = sim.level.map.width as f32 * 16.0;
+            assert!(min_x < width * 0.30, "{name}: did not explore the left side");
+            assert!(max_x > width * 0.70, "{name}: did not explore the right side");
+            assert!(sim.exit_reached, "{name}: strategy {period}/{hold} did not finish");
+        }
+    }
+}
