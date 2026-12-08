@@ -92,8 +92,7 @@ fn android_touch_input(app: &App) -> (InputFrame, MenuKeys) {
                         let index = ((y - start + line * 0.5) / line).floor() as isize;
                         if y >= start - 10.0 && index >= 0 && (index as usize) < count {
                             let index = index as usize;
-                            keys.up |= index < selected;
-                            keys.down |= index > selected;
+                            keys.menu_select = Some(index);
                             keys.confirm = true;
                         }
                     };
