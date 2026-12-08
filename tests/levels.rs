@@ -334,7 +334,7 @@ fn run_continuation_route(name: &str, jump_hold: u32) -> Sim {
         })
         .expect("every continuation map has an egg");
     let mut jump_started = false;
-    let mut jump_remaining = 0;
+    let mut jump_remaining: u32 = 0;
     for _ in 0..5000 {
         if sim.exit_reached {
             break;
