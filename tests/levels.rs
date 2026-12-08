@@ -313,7 +313,7 @@ fn run_continuation_route(name: &str, jump_hold: u32) -> Sim {
     let egg_x = sim
         .entities
         .iter()
-        .find_map(|e| match e.kind {
+        .find_map(|e| match &e.kind {
             EntityKind::Pickup { item: Item::Egg, .. } => Some(e.pos.x + e.size.x * 0.5),
             _ => None,
         })
