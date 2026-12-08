@@ -11,12 +11,12 @@ fn inp(left: bool, right: bool, jump: bool) -> InputFrame {
 }
 
 /// Jump before pits, spikes and low walls in the extended continuation maps.
-fn needs_platforming_jump(sim: &Sim) -> bool {
+fn needs_platforming_jump(sim: &Sim, direction: i32) -> bool {
     let x = (sim.ball.pos.x / 16.0).floor() as i32;
-    let gap = (1..=3).any(|dx| !sim.level.map.is_solid(x + dx, 19));
+    let gap = (1..=3).any(|dx| !sim.level.map.is_solid(x + dx * direction, 19));
     let obstacle = (1..=2).any(|dx| {
-        sim.level.map.is_solid(x + dx, 18)
-            || sim.level.map.flags(x + dx, 18)
+        sim.level.map.is_solid(x + dx * direction, 18)
+            || sim.level.map.flags(x + dx * direction, 18)
                 & (bounce_tales::sim::map::flags::SPIKE
                     | bounce_tales::sim::map::flags::SPIKE_DOWN) != 0
     });
@@ -339,7 +339,7 @@ fn run_continuation_route(name: &str, jump_hold: u32) -> Sim {
         if sim.exit_reached {
             break;
         }
-        if sim.ball.grounded && jump_remaining == 0 && needs_platforming_jump(&sim) {
+        if sim.ball.grounded && jump_remaining == 0 && needs_platforming_jump(&sim, 1) {
             jump_remaining = jump_hold.max(6);
         }
         if jump_hold > 0 && !jump_started && sim.ball.grounded && sim.ball.pos.x >= egg_x - 20.0 {
@@ -506,7 +506,7 @@ fn run_exploration_route(name: &str, jump_period: u32, jump_hold: u32) -> (Sim, 
             returned = true;
         }
 
-        if sim.ball.grounded && (tick % jump_period == 0 || needs_platforming_jump(&sim)) {
+        if sim.ball.grounded && (tick % jump_period == 0 || needs_platforming_jump(&sim, if left { -1 } else { 1 })) {
             jump_left = jump_hold.max(6);
         }
         let jump = jump_left > 0;
@@ -734,11 +734,16 @@ fn run_spawn_mechanic_route(name: &str) -> (Sim, Vec<bounce_tales::sim::Event>, 
     let mut events = Vec::new();
     let mut water_seen = false;
     let mut wind_seen = false;
+    let mut jump_remaining = 0;
     for tick in 0..6000 {
         if sim.exit_reached {
             break;
         }
-        let jump = tick % 90 < 4 || (sim.ball.grounded && needs_platforming_jump(&sim));
+        if sim.ball.grounded && (tick % 90 < 4 || needs_platforming_jump(&sim, 1)) {
+            jump_remaining = 6;
+        }
+        let jump = jump_remaining > 0;
+        jump_remaining = jump_remaining.saturating_sub(1);
         sim.step(inp(false, true, jump));
         events.extend(sim.events.iter().copied());
         water_seen |= sim.ball.water > 0.05;
