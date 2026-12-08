@@ -114,7 +114,7 @@ fn android_touch_input(app: &App) -> (InputFrame, MenuKeys) {
                         }
                     }
                     Screen::Map { sel } => {
-                        if (40.0..=252.0).contains(&y) {
+                        if (40.0..=310.0).contains(&y) {
                             let rows = app.levels.len().div_ceil(3).max(1);
                             let max_scroll = ((rows - 1) as f32 * 76.0 + 60.0 - 212.0).max(0.0);
                             let sel_row = (sel / 3) as f32;
@@ -133,8 +133,7 @@ fn android_touch_input(app: &App) -> (InputFrame, MenuKeys) {
                             }
                             if distance <= 22.0 {
                                 if let Some(index) = nearest {
-                                    keys.up |= index < sel;
-                                    keys.down |= index > sel;
+                                    keys.map_select = Some(index);
                                     keys.confirm = true;
                                 }
                             } else if y > 252.0 {
