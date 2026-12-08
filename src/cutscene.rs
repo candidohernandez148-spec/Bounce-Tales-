@@ -63,55 +63,55 @@ pub fn scene(name: &str) -> Option<Vec<Panel>> {
         "intro" => vec![
             p(
                 Meadow,
-                "IN A GREEN AND BOUNCY LAND, BOUNCE THE RED BALL PLAYED ALL DAY WITH FRIENDS.",
+                "EN UNA TIERRA VERDE, BOUNCE LA PELOTA ROJA JUGABA CON SUS AMIGOS.",
             ),
             p(
                 CubeArrives,
-                "ONE NIGHT A STRANGE CUBE FLOATED DOWN FROM THE SKY. ITS FACE SPUN AND SPUN...",
+                "UNA NOCHE, UN CUBO EXTRAÑO BAJO DEL CIELO. SU CARA GIRABA SIN PARAR...",
             ),
             p(
                 Hypnotised,
-                "ONE BY ONE THE CREATURES STARED INTO THE SPIRAL AND FELL UNDER ITS SPELL.",
+                "UNA A UNA, LAS CRIATURAS MIRARON LA ESPIRAL Y CAYERON BAJO SU HECHIZO.",
             ),
             p(
                 SetsOff,
-                "BOUNCE WAS TOO BUSY BOUNCING TO LOOK. NOW IT IS UP TO BOUNCE TO SET EVERYONE FREE!",
+                "BOUNCE NO MIRO LA ESPIRAL. AHORA DEBE LIBERAR A TODOS SUS AMIGOS!",
             ),
         ],
         "world_cave" => vec![
             p(
                 Cave,
-                "THE TRAIL OF SPIRALS LEADS DOWN INTO DARK, DRIPPING CAVES.",
+                "EL RASTRO DE ESPIRALES LLEVA A CUEVAS OSCURAS Y HUMEDAS.",
             ),
-            p(Cave, "MIND THE WATER AND THE SHARP ROCKS. FOLLOW THE GLOW!"),
+            p(Cave, "CUIDADO CON EL AGUA Y LAS ROCAS. SIGUE EL RESPLANDOR!"),
         ],
         "world_castle" => vec![p(
             Castle,
-            "BEYOND THE CAVES STANDS A GLOOMY CASTLE. THE SPIRAL LIGHT SHINES FROM ITS TOWER.",
+            "MAS ALLA DE LAS CUEVAS HAY UN CASTILLO. LA ESPIRAL BRILLA EN SU TORRE.",
         )],
         "world_boss" => vec![
-            p(Showdown, "AT LAST: THE HYPNO CUBE ITSELF!"),
+            p(Showdown, "POR FIN: EL CUBO HIPNOTICO!"),
             p(
                 Showdown,
-                "WHEN IT SHAKES, GET OUT FROM UNDER IT. WHILE IT IS DIZZY, BOUNCE ON ITS HEAD!",
+                "CUANDO TIEMBLE, ALEJATE. CUANDO ESTE ATURDIDO, SALTA SOBRE EL!",
             ),
         ],
         "ending" => vec![
             p(
                 Shatter,
-                "WITH ONE LAST BOUNCE THE CUBE BURST INTO A THOUSAND SPARKLES.",
+                "CON UN ULTIMO SALTO, EL CUBO ESTALLO EN MIL DESTELLOS.",
             ),
             p(
                 Celebration,
-                "THE SPELL WAS BROKEN. EVERY CREATURE WOKE UP SMILING.",
+                "EL HECHIZO SE ROMPIO. TODAS LAS CRIATURAS DESPERTARON FELICES.",
             ),
             p(
                 Celebration,
-                "AND BOUNCE? STILL BOUNCING, OF COURSE.  THE END",
+                "Y BOUNCE? SIGUE BOTANDO, POR SUPUESTO. FIN.",
             ),
             p(
                 Credits,
-                "BOUNCE TALES - A FAN REMAKE. MADE WITH RUST AND MACROQUAD. THANKS FOR PLAYING!",
+                "BOUNCE TALES - UNA RECREACION DE FANS. HECHO CON RUST Y MACROQUAD. GRACIAS POR JUGAR!",
             ),
         ],
         _ => return None,
