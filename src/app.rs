@@ -495,6 +495,11 @@ impl App {
                 }
             }
             Screen::GameOver { sel } => {
+                if keys.back {
+                    self.ui_events.push(UiEvent::Back);
+                    self.start_fade(Action::ToMap);
+                    return;
+                }
                 let sel = self.navigate(sel, GAME_OVER_MENU.len(), keys);
                 self.screen = Screen::GameOver { sel };
                 if keys.confirm {
