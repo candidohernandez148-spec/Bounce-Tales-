@@ -778,7 +778,7 @@ fn continuation_stone_and_balloon_forms_are_reached_from_spawn() {
 fn continuation_wheel_can_be_boarded_from_spawn() {
     let mut sim = Sim::with_level(Level::load("ch27").unwrap());
     let mut boarded = false;
-    for tick in 0..2400 {
+    for _ in 0..2400 {
         if sim.exit_reached {
             break;
         }
