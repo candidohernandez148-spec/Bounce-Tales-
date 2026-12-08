@@ -342,6 +342,12 @@ async fn main() {
                 pending.right |= touch_keys.right;
                 pending.confirm |= touch_keys.confirm;
                 pending.back |= touch_keys.back;
+                if touch_keys.menu_select.is_some() {
+                    pending.menu_select = touch_keys.menu_select;
+                }
+                if touch_keys.map_select.is_some() {
+                    pending.map_select = touch_keys.map_select;
+                }
                 live
             }
             #[cfg(not(target_os = "android"))]
