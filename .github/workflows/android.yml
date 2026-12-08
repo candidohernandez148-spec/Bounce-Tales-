@@ -37,7 +37,14 @@ jobs:
           gradle-version: "8.14"
       - name: Build Kotlin 2.5 Android bridge
         run: gradle -p android/bridge --no-daemon clean jar
+      - name: Cache cargo-quad-apk
+        id: cache-cargo-quad-apk
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/cargo-quad-apk
+          key: cargo-quad-apk-ubuntu-rust-1.95-v1
       - name: Install Rust 2024-compatible cargo-quad-apk
+        if: steps.cache-cargo-quad-apk.outputs.cache-hit != 'true'
         run: cargo +1.95.0 install --git https://github.com/hoklims/cargo-quad-apk --locked cargo-quad-apk
       - name: Build unsigned APK
         run: cargo +1.95.0 quad-apk build --release --nosign --bin bounce_tales
