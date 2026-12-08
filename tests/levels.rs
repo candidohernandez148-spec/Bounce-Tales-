@@ -335,20 +335,54 @@ fn run_continuation_route(name: &str, jump_hold: u32) -> Sim {
         .expect("every continuation map has an egg");
     let mut jump_started = false;
     let mut jump_remaining: u32 = 0;
-    for _ in 0..5000 {
+    let mut stall_ticks = 0u32;
+    let mut recovery_ticks = 0u32;
+    let mut last_x = sim.ball.pos.x;
+    for _ in 0..9000 {
         if sim.exit_reached {
             break;
         }
-        if sim.ball.grounded && jump_remaining == 0 && needs_platforming_jump(&sim, 1) {
+        let x = sim.ball.pos.x;
+        if x > last_x + 0.75 {
+            last_x = x;
+            stall_ticks = 0;
+        } else if (x - last_x).abs() < 0.5 && sim.dying == 0 && sim.game_over == 0 {
+            stall_ticks += 1;
+        } else {
+            stall_ticks = stall_ticks.saturating_sub(1);
+        }
+        if stall_ticks >= 75 && recovery_ticks == 0 {
+            // Backtrack far enough to reach a real opening, then jump back
+            // onto the upper route instead of remaining trapped below it.
+            recovery_ticks = 72;
+            stall_ticks = 0;
+            jump_remaining = 0;
+        }
+        let switch_ahead = sim.entities.iter().any(|e| {
+            matches!(&e.kind, EntityKind::Switch { on: false, .. })
+                && e.pos.x + e.size.x * 0.5 > x
+                && e.pos.x + e.size.x * 0.5 - x < 84.0
+                && (e.pos.y - sim.ball.pos.y).abs() < 72.0
+        });
+        if recovery_ticks == 0 && sim.ball.grounded && jump_remaining == 0
+            && !switch_ahead && needs_platforming_jump(&sim, 1)
+        {
             jump_remaining = jump_hold.max(18);
         }
         if jump_hold > 0 && !jump_started && sim.ball.grounded && sim.ball.pos.x >= egg_x - 20.0 {
             jump_started = true;
             jump_remaining = jump_hold.max(6);
         }
-        let jump = jump_remaining > 0;
-        jump_remaining = jump_remaining.saturating_sub(1);
-        sim.step(inp(false, true, jump));
+        let (left, right, jump) = if recovery_ticks > 0 {
+            let back_up = recovery_ticks > 30;
+            recovery_ticks -= 1;
+            (back_up, !back_up, !back_up)
+        } else {
+            let jump = jump_remaining > 0;
+            jump_remaining = jump_remaining.saturating_sub(1);
+            (false, true, jump)
+        };
+        sim.step(inp(left, right, jump));
     }
     sim
 }
@@ -433,7 +467,7 @@ fn run_continuation_attempt_batch(name: &str) -> (bool, String) {
             // 1.5 seconds, back away and retry with a jump instead of
             // wasting the remainder of this simulation at the wall.
             if stall_ticks >= 90 && recovery_ticks == 0 {
-                recovery_ticks = 28;
+                recovery_ticks = 72;
                 stall_ticks = 0;
                 jump_left = 0;
             }
@@ -454,7 +488,7 @@ fn run_continuation_attempt_batch(name: &str) -> (bool, String) {
             }
 
             let (left, right, jump) = if recovery_ticks > 0 {
-                let back_up = recovery_ticks > 18;
+                let back_up = recovery_ticks > 30;
                 recovery_ticks -= 1;
                 (back_up, !back_up, !back_up)
             } else {
@@ -899,16 +933,48 @@ fn run_spawn_mechanic_route(name: &str) -> (Sim, Vec<bounce_tales::sim::Event>, 
     let mut water_seen = false;
     let mut wind_seen = false;
     let mut jump_remaining: u32 = 0;
-    for tick in 0..6000 {
+    let mut stall_ticks = 0u32;
+    let mut recovery_ticks = 0u32;
+    let mut last_x = sim.ball.pos.x;
+    for tick in 0..9000 {
         if sim.exit_reached {
             break;
         }
-        if sim.ball.grounded && (tick % 90 < 4 || needs_platforming_jump(&sim, 1)) {
+        let x = sim.ball.pos.x;
+        if x > last_x + 0.75 {
+            last_x = x;
+            stall_ticks = 0;
+        } else if (x - last_x).abs() < 0.5 && sim.dying == 0 && sim.game_over == 0 {
+            stall_ticks += 1;
+        } else {
+            stall_ticks = stall_ticks.saturating_sub(1);
+        }
+        if stall_ticks >= 75 && recovery_ticks == 0 {
+            recovery_ticks = 72;
+            stall_ticks = 0;
+            jump_remaining = 0;
+        }
+        let target_ahead = sim.entities.iter().any(|e| {
+            let target = matches!(&e.kind, EntityKind::Switch { on: false, .. } | EntityKind::Transformer { .. });
+            target && e.pos.x + e.size.x * 0.5 >= x
+                && e.pos.x + e.size.x * 0.5 - x < 84.0
+                && (e.pos.y - sim.ball.pos.y).abs() < 80.0
+        });
+        if recovery_ticks == 0 && sim.ball.grounded && !target_ahead
+            && (tick % 90 < 4 || needs_platforming_jump(&sim, 1))
+        {
             jump_remaining = 18;
         }
-        let jump = jump_remaining > 0;
-        jump_remaining = jump_remaining.saturating_sub(1);
-        sim.step(inp(false, true, jump));
+        let (left, right, jump) = if recovery_ticks > 0 {
+            let back_up = recovery_ticks > 30;
+            recovery_ticks -= 1;
+            (back_up, !back_up, !back_up)
+        } else {
+            let jump = jump_remaining > 0;
+            jump_remaining = jump_remaining.saturating_sub(1);
+            (false, true, jump)
+        };
+        sim.step(inp(left, right, jump));
         events.extend(sim.events.iter().copied());
         water_seen |= sim.ball.water > 0.05;
         wind_seen |= sim.ball.wind != vec2(0.0, 0.0);
