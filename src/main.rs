@@ -115,9 +115,7 @@ fn android_apply_tap(app: &App, x: f32, y: f32, keys: &mut MenuKeys) {
         Screen::Options { from_pause, .. } => {
             let count = App::option_items(from_pause).len();
             select_row(112.0, count, 26.0, keys);
-            if (112.0..112.0 + count as f32 * 26.0).contains(&y)
-                && (100.0..=216.0).contains(&x)
-            {
+            if (112.0..112.0 + count as f32 * 26.0).contains(&y) && (100.0..=216.0).contains(&x) {
                 if x < 158.0 {
                     keys.left = true;
                 } else {
