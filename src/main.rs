@@ -12,7 +12,7 @@ use bounce_tales::cli::{self, CliError, Options};
 use bounce_tales::replay::Replay;
 use bounce_tales::save::{self, SaveData};
 use bounce_tales::sim::{DEFAULT_LEVEL, FixedStep, InputFrame};
-use render::{Renderer, SCREEN_H, SCREEN_W};
+use render::{letterbox, Renderer, SCREEN_H, SCREEN_W};
 use sound::Sounds;
 
 /// How long a volume message stays up, frames.
