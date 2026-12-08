@@ -14,6 +14,7 @@ public boolean onKeyDown(int keyCode, KeyEvent event) {
 //% END
 
 //% MAIN_ACTIVITY_ON_CREATE
-AndroidBackBridge.enableImmersiveMode(this);\nAndroidBackBridge.registerBackCallback(this);
+AndroidBackBridge.enableImmersiveMode(this);
+AndroidBackBridge.registerBackCallback(this);
 AndroidBackBridge.installDiagnostics(this);
 //% END
