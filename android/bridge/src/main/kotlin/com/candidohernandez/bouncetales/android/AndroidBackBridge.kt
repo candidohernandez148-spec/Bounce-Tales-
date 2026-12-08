@@ -188,7 +188,7 @@ object AndroidBackBridge {
                 append(
                     logFile,
                     "Salida previa Android: proceso=${exit.processName}; " +
-                        "motivo=${ApplicationExitInfo.reasonToString(exit.reason)} (${exit.reason}); " +
+                        "motivo=${exit.reason}; " +
                         "estado=${exit.status}; importancia=${exit.importance}; " +
                         "fechaMs=${exit.timestamp}; PSS=${exit.pss}; RSS=${exit.rss}; " +
                         "detalle=${exit.description ?: "sin detalle"}"
