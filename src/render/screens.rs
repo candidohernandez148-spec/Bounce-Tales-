@@ -107,21 +107,6 @@ impl Renderer {
                 self.draw_menu(app::GAME_OVER_MENU, sel, 196.0, t);
             }
         }
-        if matches!(
-            app.screen,
-            Screen::Menu { .. }
-                | Screen::Help
-                | Screen::Map { .. }
-                | Screen::Options { .. }
-                | Screen::ConfirmReset { .. }
-                | Screen::Paused { .. }
-                | Screen::GameOver { .. }
-                | Screen::Cutscene
-        ) {
-            draw_circle(220.0, 18.0, 13.0, Color::new(0.0, 0.0, 0.0, 0.72));
-            draw_circle_lines(220.0, 18.0, 13.0, 1.5, WHITE);
-            font::draw_centred(self.font(), "X", 220.0, 14.0, 1.0, WHITE);
-        }
         let fade = app.fade_alpha();
         if fade > 0.0 {
             draw_rectangle(0.0, 0.0, VIEW_W, VIEW_H, Color::new(0.0, 0.0, 0.0, fade));
