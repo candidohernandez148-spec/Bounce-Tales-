@@ -513,13 +513,16 @@ fn run_exploration_route(name: &str, jump_period: u32, jump_hold: u32) -> (Sim, 
             returned = true;
         }
 
-        if sim.ball.grounded && (tick % jump_period == 0 || needs_platforming_jump(&sim, if left { -1 } else { 1 })) {
+        let right = !far_edge || returned;
+        let left = far_edge && !returned;
+        if sim.ball.grounded
+            && (tick % jump_period == 0
+                || needs_platforming_jump(&sim, if left { -1 } else { 1 }))
+        {
             jump_left = jump_hold.max(6);
         }
         let jump = jump_left > 0;
         jump_left = jump_left.saturating_sub(1);
-        let right = !far_edge || returned;
-        let left = far_edge && !returned;
         sim.step(inp(left, right, jump));
     }
     (sim, min_x, max_x)
