@@ -820,7 +820,6 @@ impl Renderer {
         }
     }
 
-
     /// On-screen controls for Android touch input, drawn over the game.
     #[cfg(target_os = "android")]
     pub fn draw_touch_controls(&self, input: bounce_tales::sim::InputFrame) {
