@@ -1,39 +1,34 @@
-# bounce_tales
+# Bounce Tales para Android
 
-2008 Nokia game replicated in Rust using the [macroquad](https://macroquad.rs) game engine.
+Adaptación de **Bounce Tales** con Rust y [Macroquad](https://macroquad.rs), empaquetada como aplicación Android mediante un puente Kotlin.
 
-A fan remake of **Bounce Tales** (Rovio / Nokia, 2008) for Linux: the red
-rubber ball rolls, bounces and transforms its way through 14 chapters to free
-its friends from the Hypno Cube, plus a bonus chapter. All art, sound and
-music are original and generated in code, and so are the levels (chapter 1 is
-modelled on the original's layout). It is not affiliated with Rovio or Nokia.
+Este repositorio se mantiene **exclusivamente para Android**. No se generan ni distribuyen versiones para Windows, Linux o macOS.
 
-<p>
-  <img src="docs/screenshots/title.png" width="200" alt="Title screen">
-  <img src="docs/screenshots/map.png" width="200" alt="World map">
-  <img src="docs/screenshots/story.png" width="200" alt="Story cutscene">
-  <img src="docs/screenshots/forest.png" width="200" alt="Chapter 1, Misty Morning">
-</p>
-<p>
-  <img src="docs/screenshots/dark.png" width="200" alt="Chapter 7, A Gloomy Path">
-  <img src="docs/screenshots/factory.png" width="200" alt="Chapter 9, Trapped in Machine">
-  <img src="docs/screenshots/circus.png" width="200" alt="Chapter 11, Wicked Circus">
-  <img src="docs/screenshots/boss.png" width="200" alt="Chapter 14, the Hypno Cube">
-</p>
+## Plataforma y arquitectura
 
-## Download
+- Android: APK para ARM64 (arm64-v8a) y ARMv7 (armeabi-v7a).
+- Motor: Rust + Macroquad 0.4.x.
+- Integración Android: Kotlin.
+- Identificador: `com.candidohernandez.bouncetales`.
+- SDK mínimo: Android 8.0 (API 26).
 
-Get the latest version from the [Releases page](https://github.com/jyotsanh/bounce_tales/releases):
+## Compilación automática
 
-| System | File |
-| --- | --- |
-| Linux (Debian, Ubuntu 22.04+ and friends) | `bounce_tales-<version>-linux-amd64.deb`: `sudo apt install ./bounce_tales-*.deb`, then start **Bounce Tales** from the app menu |
-| Windows 10/11 (64-bit) | `…-windows-x64-setup.exe` (installer, no admin needed) or `…-windows-x64.zip` (portable) |
-| macOS 11+ (Apple Silicon and Intel) | `…-macos-universal.dmg`: drag **Bounce Tales** to Applications |
+Cada push a `main` ejecuta la compilación Android. El flujo comprueba que el APK incluya las bibliotecas nativas correctas para ambas arquitecturas y que la actividad Java cargue `bounce_tales`. El APK se publica como artefacto de GitHub Actions.
 
-The Windows and macOS builds are not code-signed yet. On Windows, if
-SmartScreen warns, choose **More info → Run anyway**. On macOS, right-click the
-app and choose **Open** the first time.
+[Ver compilaciones Android](https://github.com/candidohernandez148-spec/Bounce-Tales-/actions/workflows/android.yml)
+
+## Desarrollo y pruebas
+
+Las comprobaciones de Rust se ejecutan en un runner Linux de CI; esto es solo el entorno de compilación y pruebas, **no significa que el juego se distribuya para computadoras**.
+
+```sh
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+```
+
+La compilación instalable se realiza mediante el flujo Android, con Android SDK, NDK, Kotlin bridge y `cargo-quad-apk`.
 
 ## Features
 
