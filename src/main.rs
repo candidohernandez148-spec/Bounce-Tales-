@@ -79,7 +79,7 @@ fn android_touch_input() -> (InputFrame, MenuKeys) {
     let mut keys = MenuKeys::NONE;
     for (x, y, phase) in android_touch_points() {
         if phase == TouchPhase::Started {
-            if y < 42.0 && x < 42.0 {
+            if y < 48.0 && x > 198.0 {
                 keys.back = true;
             } else {
                 keys.confirm = true;
