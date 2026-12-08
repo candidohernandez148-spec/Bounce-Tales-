@@ -49,12 +49,66 @@ jobs:
           APK="$(find target/android-artifacts/release/apk -type f -name '*.apk' -print -quit)"
           test -n "$APK" || { echo "::error::No APK was produced."; exit 1; }
 
+          APK_ENTRIES="$RUNNER_TEMP/apk-entries.txt"
+          unzip -Z1 "$APK" > "$APK_ENTRIES"
+
           echo "Native libraries packaged in $APK:"
-          unzip -Z1 "$APK" | grep -E '^lib/[^/]+/[^/]+\.so$' | sort
+          grep -E '^lib/[^/]+/[^/]+\.so
+              echo "::error::Expected native library $expected is missing from the APK."
+              exit 1
+            fi
+          done
+
+          ACTIVITY="$(find target/android-artifacts -type f -name MainActivity.java -print -quit)"
+          test -n "$ACTIVITY" || { echo "::error::Generated MainActivity.java was not found."; exit 1; }
+
+          echo "Checking native loader in $ACTIVITY"
+          grep -Fq 'System.loadLibrary("bounce_tales")' "$ACTIVITY" || {
+            echo "::error::MainActivity does not load bounce_tales; expected System.loadLibrary(\"bounce_tales\")."
+            exit 1
+          }
+
+          if grep -Fq 'System.loadLibrary("game")' "$ACTIVITY"; then
+            echo "::error::Stale System.loadLibrary(\"game\") call detected."
+            exit 1
+          fi
+
+          echo "Verified: both Android ABIs contain libbounce_tales.so and MainActivity loads bounce_tales."
+      - name: Sign APK with persistent release key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing GitHub Actions secret: $name. Configure all four Android signing secrets; builds must use the same keystore to support app updates."
+              exit 1
+            fi
+          done
+          KEYSTORE="$RUNNER_TEMP/bounce-tales-release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
+          APK="$(find target/android-artifacts/release/apk -type f -name '*.apk' -print -quit)"
+          test -n "$APK"
+          apksigner sign --ks "$KEYSTORE" --ks-key-alias "$ANDROID_KEY_ALIAS" \
+            --ks-pass "pass:$ANDROID_KEYSTORE_PASSWORD" \
+            --key-pass "pass:$ANDROID_KEY_PASSWORD" "$APK"
+          apksigner verify --verbose "$APK"
+          rm -f "$KEYSTORE"
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: bounce-tales-android-apk
+          path: target/android-artifacts/release/apk/**/*.apk
+          if-no-files-found: error
+          retention-days: 14
+ "$APK_ENTRIES" | sort
 
           for abi in arm64-v8a armeabi-v7a; do
             expected="lib/$abi/libbounce_tales.so"
-            if ! unzip -Z1 "$APK" | grep -Fxq "$expected"; then
+            if ! grep -Fxq "$expected" "$APK_ENTRIES"; then
               echo "::error::Expected native library $expected is missing from the APK."
               exit 1
             fi
