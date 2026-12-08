@@ -1196,3 +1196,29 @@ fn continuation_mechanics_are_reachable_from_spawn() {
     let (fan, _, _, wind_seen) = run_spawn_mechanic_route("ch22");
     assert!(fan.exit_reached, "ch22: spawn route did not finish");
     assert!(wind_seen, "ch22: route did not interact with the fan");
+
+    let (catapult, catapult_events, _, _) = run_spawn_mechanic_route("ch23");
+    assert!(catapult.exit_reached, "ch23: spawn route did not finish");
+    assert!(
+        catapult_events
+            .iter()
+            .any(|event| matches!(event, Event::Launched { .. })),
+        "ch23: catapult was not reached from spawn"
+    );
+
+    let (transformers, transform_events, _, _) = run_spawn_mechanic_route("ch28");
+    assert!(
+        transformers.exit_reached,
+        "ch28: spawn route did not finish"
+    );
+    assert!(
+        transform_events
+            .iter()
+            .any(|event| matches!(event, Event::Transformed { .. })),
+        "ch28: no transformer was reached from spawn"
+    );
+
+    let (flooded, _, water_seen, _) = run_spawn_mechanic_route("ch29");
+    assert!(flooded.exit_reached, "ch29: spawn route did not finish");
+    assert!(water_seen, "ch29: spawn route never entered the water");
+}
