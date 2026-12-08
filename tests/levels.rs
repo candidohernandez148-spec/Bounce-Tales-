@@ -519,7 +519,6 @@ fn continuation_maps_support_multiple_full_map_play_styles() {
     }
 }
 
-
 /// Continuation switch puzzles must respond to contact and open only their
 /// matching coloured gates, not merely contain switch/door markers.
 #[test]
