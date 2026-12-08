@@ -549,8 +549,8 @@ mod tests {
     fn rotation_keeps_the_shape() {
         let sheet = parse(SRC).unwrap();
         let a = &sheet.sprites[0].pixels;
-        for k in 2..6 {
-            let s = &sheet.sprites[k].pixels;
+        for (k, sprite) in sheet.sprites.iter().enumerate().take(6).skip(2) {
+            let s = &sprite.pixels;
             for i in 0..16 {
                 assert_eq!(a[i][3] == 0, s[i][3] == 0, "frame {k} pixel {i}");
             }
