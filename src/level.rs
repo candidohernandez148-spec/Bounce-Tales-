@@ -545,7 +545,7 @@ fn ascii_objects(text: &str) -> (String, Vec<ObjectSpec>) {
     let rows: Vec<&str> = text
         .lines()
         .map(str::trim)
-        .filter(|l| !l.is_empty())
+        .filter(|l| !l.is_empty() && !l.starts_with("# "))
         .collect();
     let mut out = String::new();
     for (y, row) in rows.iter().enumerate() {
@@ -598,106 +598,6 @@ fn ascii_objects(text: &str) -> (String, Vec<ObjectSpec>) {
     (out, objects)
 }
 
-/// Keep continuation-map collectibles on reachable, safe pickup lines.
-///
-/// A collectible should be close enough to a solid surface for the normal
-/// ball to collect it without requiring an impossible mid-air touch. If its
-/// authored cell has no nearby perch, move it to the nearest clear cell just
-/// above a safe solid tile. Original positions are preserved when already
-/// reachable (including eggs placed over a nearby ledge).
-fn align_ascii_pickups(level: &mut Level) {
-    let hazard_flags = map::flags::SPIKE | map::flags::SPIKE_DOWN | map::flags::WATER;
-    let mut occupied: Vec<(i32, i32)> = level
-        .objects
-        .iter()
-        .filter(|o| matches!(o.kind.as_str(), "gem" | "egg" | "life"))
-        .map(|o| {
-            (
-                (o.pos.x + o.size.x * 0.5).floor() as i32 / TILE as i32,
-                (o.pos.y + o.size.y * 0.5).floor() as i32 / TILE as i32,
-            )
-        })
-        .collect();
-
-    let has_perch = |x: i32, y: i32| {
-        (-1..=1).any(|dx| {
-            (1..=3).any(|dy| {
-                let sx = x + dx;
-                let sy = y + dy;
-                level.map.is_solid(sx, sy) && level.map.flags(sx, sy) & hazard_flags == 0
-            })
-        })
-    };
-
-    for index in 0..level.objects.len() {
-        if !matches!(level.objects[index].kind.as_str(), "gem" | "egg" | "life") {
-            continue;
-        }
-        let centre = level.objects[index].pos + level.objects[index].size * 0.5;
-        let (x, y) = (
-            (centre.x / TILE).floor() as i32,
-            (centre.y / TILE).floor() as i32,
-        );
-        if has_perch(x, y) {
-            continue;
-        }
-
-        let mut best: Option<(i32, i32, i32)> = None;
-        for sy in 1..level.map.height as i32 {
-            for sx in 0..level.map.width as i32 {
-                if !level.map.is_solid(sx, sy) || level.map.flags(sx, sy) & hazard_flags != 0 {
-                    continue;
-                }
-                let cy = sy - 1;
-                if level.map.is_solid(sx, cy)
-                    || occupied
-                        .iter()
-                        .any(|&(ox, oy)| (ox, oy) != (x, y) && (ox, oy) == (sx, cy))
-                {
-                    continue;
-                }
-                let dx = (sx - x).abs();
-                let dy = (cy - y).abs();
-                let blocked_by_object =
-                    level
-                        .objects
-                        .iter()
-                        .enumerate()
-                        .any(|(other_index, other)| {
-                            if other_index == index
-                                || matches!(other.kind.as_str(), "gem" | "egg" | "life")
-                            {
-                                return false;
-                            }
-                            let left = sx as f32 * TILE;
-                            let top = cy as f32 * TILE;
-                            let right = left + TILE;
-                            let bottom = top + TILE;
-                            other.size.x > 0.0
-                                && other.size.y > 0.0
-                                && other.pos.x < right
-                                && other.pos.x + other.size.x > left
-                                && other.pos.y < bottom
-                                && other.pos.y + other.size.y > top
-                        });
-                if blocked_by_object {
-                    continue;
-                }
-                let score = dx * dx + dy * dy * 2;
-                if best.is_none_or(|(_, _, current)| score < current) {
-                    best = Some((sx, cy, score));
-                }
-            }
-        }
-
-        if let Some((sx, cy, _)) = best {
-            occupied.retain(|&(ox, oy)| (ox, oy) != (x, y));
-            occupied.push((sx, cy));
-            level.objects[index].pos = vec2(sx as f32 * TILE, cy as f32 * TILE);
-        }
-    }
-}
-
 fn convert_props(props: &tiled::Properties) -> Vec<(String, Prop)> {
     let mut v: Vec<(String, Prop)> = props
         .iter()
@@ -745,7 +645,6 @@ impl Level {
             .find(|(n, _, _, _, _, _)| *n == name)
         {
             let mut level = Level::from_ascii(text)?;
-            align_ascii_pickups(&mut level);
             level.title = (*title).to_owned();
             level.music = (*music).to_owned();
             level.background = (*background).to_owned();
