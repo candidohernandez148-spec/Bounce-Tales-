@@ -261,11 +261,9 @@ fn chapters_have_one_egg_and_gems() {
         assert_eq!(sim.eggs_total, 1, "{name}");
         assert!(sim.gems_total >= 15, "{name}: {}", sim.gems_total);
     }
-    for name in ["ch15"] {
-        let sim = Sim::with_level(Level::load(name).unwrap());
-        assert_eq!(sim.eggs_total, 1, "{name}");
-        assert!(sim.gems_total >= 15, "{name}: {}", sim.gems_total);
-    }
+    let sim = Sim::with_level(Level::load("ch15").unwrap());
+    assert_eq!(sim.eggs_total, 1, "ch15");
+    assert!(sim.gems_total >= 15, "ch15: {}", sim.gems_total);
 }
 
 /// The bonus level needs eggs from the campaign: leave some slack so a
