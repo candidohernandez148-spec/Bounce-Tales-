@@ -6,7 +6,7 @@ mod sound;
 
 use macroquad::prelude::*;
 
-use bounce_tales::app::{App, Hotkey, MenuKeys, UiEvent};
+use bounce_tales::app::{App, Hotkey, MenuKeys, Screen, UiEvent};
 use bounce_tales::audio::sfx::Sfx;
 use bounce_tales::cli::{self, CliError, Options};
 use bounce_tales::replay::Replay;
@@ -75,7 +75,7 @@ fn android_touch_points() -> Vec<(f32, f32, TouchPhase)> {
 }
 
 #[cfg(target_os = "android")]
-fn android_touch_input() -> (InputFrame, MenuKeys) {
+fn android_touch_input(app: &App) -> (InputFrame, MenuKeys) {
     let mut input = InputFrame::NONE;
     let mut keys = MenuKeys::NONE;
     for (x, y, phase) in android_touch_points() {
@@ -83,7 +83,60 @@ fn android_touch_input() -> (InputFrame, MenuKeys) {
             if y < 48.0 && x > 198.0 {
                 keys.back = true;
             } else {
-                keys.confirm = true;
+                // Menus use the same edge-triggered navigation as a keyboard.
+                // A tap selects the row/node under the finger, not just the
+                // currently highlighted default item.
+                let select_row = |start: f32, count: usize, line: f32, selected: usize,
+                                  keys: &mut MenuKeys| {
+                    let index = ((y - start + line * 0.5) / line).floor() as isize;
+                    if y >= start - 10.0 && index >= 0 && (index as usize) < count {
+                        let index = index as usize;
+                        keys.up |= index < selected;
+                        keys.down |= index > selected;
+                        keys.confirm = true;
+                    }
+                };
+                match app.screen {
+                    Screen::Menu { sel } => select_row(150.0, 4, 22.0, sel, &mut keys),
+                    Screen::Paused { sel } => select_row(160.0, 4, 22.0, sel, &mut keys),
+                    Screen::GameOver { sel } => select_row(196.0, 2, 22.0, sel, &mut keys),
+                    Screen::ConfirmReset { sel } => select_row(178.0, 2, 22.0, sel, &mut keys),
+                    Screen::Options { sel, from_pause } => {
+                        let count = App::option_items(from_pause).len();
+                        select_row(112.0, count, 26.0, sel, &mut keys);
+                        if y >= 102.0 && y <= 102.0 + count as f32 * 26.0 {
+                            if x < 120.0 { keys.left = true; }
+                            else { keys.right = true; }
+                        }
+                    }
+                    Screen::Map { sel } => {
+                        if (40.0..=252.0).contains(&y) {
+                            let rows = app.levels.len().div_ceil(3).max(1);
+                            let max_scroll = ((rows - 1) as f32 * 76.0 + 60.0 - 172.0).max(0.0);
+                            let sel_row = (sel / 3) as f32;
+                            let scroll = (sel_row * 76.0 - 86.0 + 40.0).clamp(0.0, max_scroll);
+                            let mut nearest = None;
+                            let mut distance = f32::MAX;
+                            for i in 0..app.levels.len() {
+                                let p = bounce_tales::app::map_node(i);
+                                let px = p.x;
+                                let py = p.y + 252.0 - 28.0 + scroll;
+                                let d = (px - x).hypot(py - y);
+                                if d < distance { distance = d; nearest = Some(i); }
+                            }
+                            if distance <= 22.0 {
+                                if let Some(index) = nearest {
+                                    keys.up |= index < sel;
+                                    keys.down |= index > sel;
+                                    keys.confirm = index == sel;
+                                }
+                            } else if x < 80.0 { keys.left = true; }
+                            else if x > 160.0 { keys.right = true; }
+                        }
+                    }
+                    Screen::Title | Screen::Help | Screen::Cutscene => keys.confirm = true,
+                    Screen::Playing => {}
+                }
             }
         }
         input.left |= (12.0..=64.0).contains(&x) && (254.0..=310.0).contains(&y);
@@ -232,7 +285,7 @@ async fn main() {
             #[cfg(target_os = "android")]
             {
                 let mut live = keyboard_input();
-                let (touch, touch_keys) = android_touch_input();
+                let (touch, touch_keys) = android_touch_input(&app);
                 live.left |= touch.left;
                 live.right |= touch.right;
                 live.jump |= touch.jump;
