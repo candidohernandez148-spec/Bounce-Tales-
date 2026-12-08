@@ -19,6 +19,43 @@ const MAP_BOTTOM: f32 = 252.0;
 /// Top of the grass on the title backdrop.
 const GROUND_Y: f32 = 288.0;
 
+fn spanish_label(label: &str) -> &str {
+    match label {
+        "PLAY" => "JUGAR",
+        "OPTIONS" => "OPCIONES",
+        "COMO JUGAR" => "COMO JUGAR",
+        "QUIT" => "SALIR",
+        "RESUME" => "CONTINUAR",
+        "RESTART LEVEL" => "REINICIAR NIVEL",
+        "MAPA MUNDIAL" => "MAPA MUNDIAL",
+        "NO" => "NO",
+        "YES" => "SI",
+        "TRY AGAIN" => "REINTENTAR",
+        "PAUSA" => "PAUSA",
+        "BORRAR TODO" => "BORRAR TODO",
+        "PROGRESO?" => "PROGRESO?",
+        "PRESS SPACE" => "PULSA ESPACIO",
+        "A FAN REMAKE" => "RECREACION DE FANS",
+        "BLOQUEADO - COMPLETA EL NIVEL ANTERIOR" => "BLOQUEADO - COMPLETA EL NIVEL ANTERIOR",
+        "ESPACIO JUGAR   ESC VOLVER" => "ESPACIO JUGAR   ESC VOLVER",
+        "ARRIBA ABAJO ELEGIR IZQ DER CAMBIAR" => "ARRIBA ABAJO ELEGIR  IZQ DER CAMBIAR",
+        "LEFT RIGHT" => "IZQ DER",
+        "ROLL" => "RODAR",
+        "UP W SPACE" => "ARRIBA W ESPACIO",
+        "JUMP" => "SALTAR",
+        "ESC P" => "ESC P",
+        "PAUSE" => "PAUSA",
+        "SOUND ON/OFF" => "SONIDO SI/NO",
+        "MUSIC" => "MUSICA",
+        "EFFECTS" => "EFECTOS",
+        "RECOGE GEMAS Y HUEVOS," => "RECOGE GEMAS Y HUEVOS,",
+        "LLEGA A LA SALIDA." => "LLEGA A LA SALIDA.",
+        "PISA A LAS CRIATURAS" => "PISA A LAS CRIATURAS",
+        "Y LIBERALAS. CUIDADO CON PINCHOS!" => "Y LIBERALAS. CUIDADO CON PINCHOS!",
+        _ => label,
+    }
+}
+
 impl Renderer {
     /// Everything that isn't the game itself, drawn last. The game (if
     /// shown) is already in the target.
@@ -30,11 +67,11 @@ impl Renderer {
                 self.draw_backdrop(t);
                 self.draw_logo(48.0, 4.0, t);
                 if (t / 30).is_multiple_of(2) {
-                    font::draw_centred(self.font(), "PRESS SPACE", VIEW_W / 2.0, 214.0, 1.0, WHITE);
+                    font::draw_centred(self.font(), "PULSA ESPACIO", VIEW_W / 2.0, 214.0, 1.0, WHITE);
                 }
                 font::draw_centred(
                     self.font(),
-                    "A FAN REMAKE",
+                    "RECREACION DE FANS",
                     VIEW_W / 2.0,
                     GROUND_Y + 14.0,
                     1.0,
@@ -147,7 +184,7 @@ impl Renderer {
         let line = 22.0;
         let widest = items
             .iter()
-            .map(|s| font::width(s, 2.0))
+            .map(|s| font::width(spanish_label(s), 2.0))
             .fold(0.0, f32::max);
         let (bw, bh) = (widest + 44.0, items.len() as f32 * line + 10.0);
         draw_rectangle((VIEW_W - bw) / 2.0, y - 8.0, bw, bh, DIM);
@@ -155,14 +192,14 @@ impl Renderer {
             let iy = y + i as f32 * line;
             let chosen = i == sel;
             let color = if chosen { GOLD } else { WHITE };
-            font::draw_centred(f, item, VIEW_W / 2.0, iy, 2.0, color);
+            let label = spanish_label(item);\n            font::draw_centred(f, label, VIEW_W / 2.0, iy, 2.0, color);
             if chosen {
                 let nudge = if (tick / 15).is_multiple_of(2) {
                     0.0
                 } else {
                     2.0
                 };
-                let x = (VIEW_W - font::width(item, 2.0)) / 2.0 - 16.0 + nudge;
+                let x = (VIEW_W - font::width(label, 2.0)) / 2.0 - 16.0 + nudge;
                 font::draw(f, ">", vec2(x, iy), 2.0, GOLD, true);
             }
         }
@@ -335,7 +372,7 @@ impl Renderer {
     /// right; arrows beside the chosen adjustable value.
     fn draw_options(&self, app: &App, sel: usize, from_pause: bool, tick: u64) {
         let f = self.font();
-        font::draw_centred(f, "OPTIONS", VIEW_W / 2.0, 56.0, 3.0, GOLD);
+        font::draw_centred(f, "OPCIONES", VIEW_W / 2.0, 56.0, 3.0, GOLD);
         let items = App::option_items(from_pause);
         let (x, y0, line) = (20.0, 112.0, 26.0);
         draw_rectangle(
@@ -417,13 +454,13 @@ impl Renderer {
         draw_rectangle(x, y, w, h, Color::new(0.0, 0.0, 0.0, 0.75));
         font::draw_centred(f, "HOW TO PLAY", VIEW_W / 2.0, y + 10.0, 2.0, GOLD);
         let rows = [
-            ("LEFT RIGHT", "ROLL"),
-            ("A D", "ROLL"),
-            ("UP W SPACE", "JUMP"),
-            ("ESC P", "PAUSE"),
-            ("M", "SOUND ON/OFF"),
+            ("IZQ DER", "RODAR"),
+            ("A D", "RODAR"),
+            ("ARRIBA W ESPACIO", "SALTAR"),
+            ("ESC P", "PAUSA"),
+            ("M", "SONIDO SI/NO"),
             ("- =", "MUSIC"),
-            ("[ ]", "EFFECTS"),
+            ("[ ]", "EFECTOS"),
         ];
         for (i, (keys, what)) in rows.iter().enumerate() {
             let ry = y + 40.0 + i as f32 * 14.0;
@@ -446,7 +483,7 @@ impl Renderer {
                 WHITE,
             );
         }
-        font::draw_centred(f, "PRESS SPACE", VIEW_W / 2.0, y + h - 16.0, 1.0, GOLD);
+        font::draw_centred(f, "PULSA ESPACIO", VIEW_W / 2.0, y + h - 16.0, 1.0, GOLD);
     }
 }
 
