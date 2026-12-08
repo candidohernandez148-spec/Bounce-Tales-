@@ -1005,6 +1005,23 @@ impl Sim {
                 continue;
             };
             if let Some(impact) = p.try_land(&mut self.ball, prev_bottom) {
+                let wheel_car = self.entities.iter().enumerate().any(|(wheel, entity)| {
+                    matches!(
+                        &entity.kind,
+                        EntityKind::Wheel { count, .. }
+                            if i > wheel && i <= wheel + *count as usize
+                    )
+                });
+                if wheel_car && !self.ball.grounded {
+                    // Wheel cars are meant to be boarded and ridden, not to
+                    // bounce the player off on an otherwise valid landing.
+                    self.ball.vel.x -= p.vel.x;
+                    self.ball.vel.y = 0.0;
+                    self.ball.grounded = true;
+                    self.ball.jumping = false;
+                    self.ball.air_ticks = 0;
+                    self.ball.ground_normal = macroquad::math::vec2(0.0, -1.0);
+                }
                 if self.ball.grounded {
                     self.riding = Some(i);
                 }
