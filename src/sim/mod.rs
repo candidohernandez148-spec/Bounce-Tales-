@@ -1004,17 +1004,19 @@ impl Sim {
             let Some(p) = self.platform(i).cloned() else {
                 continue;
             };
-            let wheel_car = self.entities.iter().enumerate().any(|(wheel, entity)| {
+            let slow_wheel_car = self.entities.iter().enumerate().any(|(wheel, entity)| {
                 matches!(
                     &entity.kind,
-                    EntityKind::Wheel { count, .. }
-                        if i > wheel && i <= wheel + *count as usize
+                    EntityKind::Wheel { count, speed, .. }
+                        if i > wheel
+                            && i <= wheel + *count as usize
+                            && speed.abs() <= 20.0_f32.to_radians() + 1e-5
                 )
             });
-            // A wheel car follows a curved path. Near the bottom of the
-            // circle its top can move several pixels between collision
-            // samples, so use a small swept-contact tolerance for boarding.
-            if wheel_car {
+            // The chapter 27 slow wheel opts into forgiving boarding.
+            // Preserve the original bounce/landing behaviour on standard
+            // wheels so existing chapters and recorded routes stay intact.
+            if slow_wheel_car {
                 let bottom = self.ball.pos.y + self.ball.radius;
                 let half = p.width / 2.0 + self.ball.radius * 0.5;
                 let over_car = (self.ball.pos.x - p.top_centre.x).abs() <= half;
@@ -1035,7 +1037,7 @@ impl Sim {
                 }
             }
             if let Some(impact) = p.try_land(&mut self.ball, prev_bottom) {
-                if wheel_car && !self.ball.grounded {
+                if slow_wheel_car && !self.ball.grounded {
                     // Wheel cars are meant to be boarded and ridden, not to
                     // bounce the player off on an otherwise valid landing.
                     self.ball.vel.x -= p.vel.x;
