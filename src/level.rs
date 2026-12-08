@@ -485,7 +485,8 @@ fn ascii_marker(c: char) -> Option<Marker> {
         'F' => m("fan", "fan", FAN_SIZE),
         'X' => m("crate", "crate", CRATE_SIZE),
         'W' => m("seesaw", "seesaw", SEESAW_SIZE),
-        'O' => Marker {
+        'O' => centred("wheel", WHEEL_SIZE),
+        'R' => Marker {
             props: vec![("speed".into(), Prop::Int(10))],
             ..centred("wheel", WHEEL_SIZE)
         },
